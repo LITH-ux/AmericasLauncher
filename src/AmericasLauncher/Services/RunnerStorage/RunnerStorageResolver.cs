@@ -34,6 +34,10 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
     internal string FoxHoundRoot => string.IsNullOrWhiteSpace(config.FoxHoundFolder)
         ? Path.Combine(DataHome, "AmericasLauncher", "foxhound") : config.FoxHoundFolder;
 
+    // No removal is resolved for it: its saves can be in "data-series-s", which RunnerCleanup does not keep.
+    internal string AnachronicRoot => string.IsNullOrWhiteSpace(config.AnachronicFolder)
+        ? Path.Combine(DataHome, "AmericasLauncher", "anachronic") : config.AnachronicFolder;
+
     internal string Executable(string id) => id switch
     {
         RunnerIds.Darner => InFolder(config.DarnerFolder, "darner.exe"),
@@ -157,7 +161,7 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
     // Older configurations do not distinguish a moved folder from an imported one.
     // Keep both protected, including for reset and mod cleanup.
     private IEnumerable<string> Overrides() =>
-        [config.FoxHoundFolder, config.CnfFolder, config.CnfCommunityFolder, config.CnfAmdFolder];
+        [config.FoxHoundFolder, config.AnachronicFolder, config.CnfFolder, config.CnfCommunityFolder, config.CnfAmdFolder];
 
     internal IEnumerable<string> ProtectedFolders() => PlayerFolders().Concat(Overrides())
         .Where(f => !string.IsNullOrWhiteSpace(f));
