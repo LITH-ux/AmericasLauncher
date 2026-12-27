@@ -37,6 +37,8 @@ internal sealed partial class RunnerStorageService
         RunnerService.CustomCacheRoot = _config.CustomCacheDir;
         RunnerService.VodkaRoot = _config.VodkaRoot;
         RunnerService.VodkaInstallDir = _config.VodkaInstallDir;
+        RunnerService.VodkaContinuedDir = _config.VodkaContinuedDir;
+        RunnerService.BogdyNvidia = _config.RunnerGpu.GetValueOrDefault(RunnerIds.Bogdy) == "nvidia";
     }
 
     internal void SetRunnersRoot(string folder) => RunnerService.CustomRunnersRoot = _config.CustomRunnersDir = folder;

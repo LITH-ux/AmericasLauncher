@@ -2254,7 +2254,7 @@ public partial class MainWindow : Window
                 // A Bogdy package or a legacy Vodka build can run without a GitHub release marker.
                 var installed = RunnerInstalled(profile);
                 SyncCardInstallState(profile, installed);
-                VersionText.Text = installed && IsBogdy(profile) && BogdyPackage.InstalledTag is { } tag ? $"Release: {tag}" : "";
+                VersionText.Text = installed && IsBogdy(profile) && BogdyPackage.InstalledTagFor(RunnerService.BogdyNvidia) is { } tag ? $"Release: {tag}" : "";
                 if (profile.HealthState == RunnerHealthState.UpdateAvailable)
                     ShowRunnerUpdateStatus(hasUpdate: true, needsBuild: false);
                 else SetStatus(installed ? "Installed" : "Not installed", installed ? "Status.SuccessVivid" : "Text.StatusIdle");
@@ -2754,10 +2754,17 @@ public partial class MainWindow : Window
 
         // Vodka cannot start without the Direct3D 12 runtime next to vodka.exe: get it first (#625, #647).
         if (profile.Supports(RunnerCapability.RequiresD3D12) && !await EnsureVodkaD3D12Async(profile)) return;
-        if (IsBogdy(profile) && !File.Exists(BogdyPackage.ExePath))
+        if (IsBogdy(profile) && !File.Exists(RunnerService.ExePath(profile)))
         {
             LocBox.Show("Install VIctory - Bogdy first (Install / Update).", "Not Installed", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
+        }
+
+        // Before the shared saves session: the backup reads the saves as they are now.
+        if (VodkaContinuedNative.IsChosen(profile, _launchStore.Get(profile.Id)))
+        {
+            if (!await ReadyVodkaContinuedNativeAsync(profile, log)) return;
+            if (SelectedProfile != profile || _launchCts != null || RunnerOperationInProgress || BlockedByRunningGame()) return;
         }
 
         var guardedRoot = GuardedVodkaRoot(profile);

@@ -693,7 +693,7 @@ public partial class MainWindow
         _config.ConsoleMode[profile.Definition.Id] = mode;
         _configService.Save(_config);
         ApplyVodkaConsoleThumb(mode == "s");
-        if (IsBogdy(profile)) BogdyPackage.SaveConsole(BogdyPackage.PictureMode(mode == "s"));
+        if (IsBogdy(profile) && !RunnerService.BogdyNvidia) BogdyPackage.SaveConsole(BogdyPackage.PictureMode(mode == "s"));
         _runnerLogs.Get(profile.Id).Write($"Console: {(mode == "x" ? "Xbox Series X" : "Xbox Series S")}. It applies from the next launch.");
     }
 

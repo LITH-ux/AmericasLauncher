@@ -30,7 +30,9 @@ public partial class MainWindow
         new(BuiltInRunners.Vodka, () => RuntimeVodkaProfile() is { } profile ? VodkaOutputDir(profile) : null, "vodka.exe", ""),
         new(BuiltInRunners.VodkaRdna, () => RuntimeVodkaRdnaProfile() is { } profile ? VodkaOutputDir(profile) : null, "vodka.exe", ""),
         new(BuiltInRunners.VodkaContinued, () => RuntimeVodkaContinuedProfile() is { } profile ? VodkaOutputDir(profile) : null, "vodka-continued.exe", ""),
-        new(BuiltInRunners.Bogdy, () => RuntimeBogdyProfile() is { } profile ? VodkaOutputDir(profile) : null, "victory-amd.exe", ""),
+        // These runtime rows belong to the AMD package, whichever card is chosen on the runner.
+        new(BuiltInRunners.Bogdy, () => File.Exists(BogdyPackage.ExePath) ? BogdyPackage.Root
+            : !RunnerService.BogdyNvidia && RuntimeBogdyProfile() is { } profile ? VodkaOutputDir(profile) : null, "victory-amd.exe", ""),
         new(BuiltInRunners.MiniXs, () => MiniXsService.Dir, "MiniXS.exe", ""),
         // LMB: its bin folder is the runtime folder. From v0.9.0 larp.exe is not in bin, so the launcher marks the install.
         new(BuiltInRunners.Lmb, () => LmbService.BinDir, LmbService.UsesNativeSetup ? @"..\larp-launcher.exe" : "larp.exe", ""),
