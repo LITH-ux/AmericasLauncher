@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: GPL-2.0-only
-using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using System.Windows;
+using System.Windows.Controls;
 using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 
 namespace AmericasLauncher;
 
-// Anachronic (git.gtahub.st/LITH/anachronic) has a launcher of its own: it asks for the game folder, downloads the
-// runtimes, prepares the shaders and keeps its settings and saves beside Anachronic.exe. This launcher only
-// downloads, unpacks, updates and starts it.
+// Anachronic (git.gtahub.st/LITH/anachronic). Install downloads and unpacks its zip. Launch Game prepares the game the
+// first time (Services/AnachronicLaunch.cs) and starts bin\larp.exe directly, without opening Anachronic's own launcher.
 public partial class MainWindow
 {
     private const string AnachronicPage = "https://git.gtahub.st/LITH/anachronic/releases";
     private const string AnachronicLatestApi = "https://git.gtahub.st/api/v1/repos/LITH/anachronic/releases/latest";
 
     private bool _anachronicBusy;
+    private bool _anachronicRunning;   // preparing or playing: Stop ends both
+    private CancellationTokenSource? _anachronicCts;
     private string _anachronicProgress = "";
     private string? _anachronicNote;   // the last result or problem, shown instead of the default status line
 
@@ -24,29 +26,31 @@ public partial class MainWindow
     private bool AnachronicInstalled => File.Exists(AnachronicExe);
 
     private string AnachronicStatus =>
-        _anachronicBusy ? _anachronicProgress
+        _anachronicBusy || _anachronicRunning ? _anachronicProgress
         : _anachronicNote ?? (!AnachronicInstalled ? "Not installed yet. Click Install."
             : string.IsNullOrEmpty(_config.AnachronicTag) ? "Installed" : $"Installed: release {_config.AnachronicTag}");
+
+    private void AnachronicLog(string message) => _runnerLogs.Get(RunnerIds.Anachronic).Write(message);
 
     // There is no Uninstall here. The shared clean-up keeps folders named "data", but Anachronic's saves
     // can also be in "data-series-s", which it would delete.
     private PageRunnerActions AnachronicActions() => new(
         IsInstalled: () => AnachronicInstalled,
         IsBusy: () => _anachronicBusy,
-        IsRunning: () => false, // Anachronic owns its window.
+        IsRunning: () => _anachronicRunning,
         GetExecutablePath: () => AnachronicExe,
         GetVersionTag: () => _config.AnachronicTag,
         CheckInstalledVersionAsync: async tag => RunnerUpdateCheck.CompareTags(tag, (await GetLatestAnachronicAsync()).Tag),
         ShowStatus: _ => RunnerColorLegendText.Text = AnachronicStatus,
         Install: () => _ = AnachronicInstallAsync(),
         CheckForUpdatesAsync: CheckAnachronicAsync,
-        Play: AnachronicOpen_Click,
-        OpenSettings: _ => AnachronicOpen_Click(this, new RoutedEventArgs()),
+        Play: AnachronicPlay_Click,
+        OpenSettings: _ => AnachronicSettings_Click(this, new RoutedEventArgs()),
+        Stop: (_, _) => AnachronicStop(),
         ReleasesUrl: AnachronicPage)
     {
         Folders = AnachronicFolderActions(),
-        PlayLabel = "▶  Open Anachronic",
-        ConsoleTip = "Anachronic opens in its own window. The first time, open Get Ready there, then press Play. In the game, F10 opens the settings and F9 shows the frame rate.",
+        PlayLabel = "▶  Launch Game",
         InstallToolTip = "Downloads the newest stable Anachronic. An update replaces only its program files: saves, settings and mods stay."
     };
 
@@ -74,7 +78,7 @@ public partial class MainWindow
     /// <summary>Moves the whole installation, saves included, to an empty folder on the same drive.</summary>
     private void MoveAnachronicFolder()
     {
-        if (_anachronicBusy || !AnachronicInstalled) return;
+        if (_anachronicBusy || _anachronicRunning || !AnachronicInstalled) return;
         var source = AnachronicRoot;
         if (PickFolder("Choose the new folder for Anachronic", source) is not { } target
             || string.Equals(target.TrimEnd('\\'), source.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return;
@@ -114,7 +118,7 @@ public partial class MainWindow
 
     private async Task AnachronicInstallAsync()
     {
-        if (_anachronicBusy) return;
+        if (_anachronicBusy || _anachronicRunning) return;
         _anachronicBusy = true;
         _anachronicNote = null;
         SetAnachronicProgress("Downloading Anachronic...");
@@ -158,7 +162,7 @@ public partial class MainWindow
 
     private async Task CheckAnachronicAsync()
     {
-        if (_anachronicBusy) return;
+        if (_anachronicBusy || _anachronicRunning) return;
         _anachronicBusy = true;
         _anachronicNote = null;
         SetAnachronicProgress("Checking for updates...");
@@ -183,17 +187,136 @@ public partial class MainWindow
         }
     }
 
-    private void AnachronicOpen_Click(object sender, RoutedEventArgs e)
+    private AnachronicLaunch AnachronicGame => new(Path.GetFullPath(AnachronicRoot));
+
+    /// <summary>
+    /// Prepares the game when this release has not done so yet, then starts it directly. Anachronic.exe, the
+    /// runner's own launcher, is never opened.
+    /// </summary>
+    private async void AnachronicPlay_Click(object sender, RoutedEventArgs e)
     {
-        if (!AnachronicInstalled || _anachronicBusy) return;
+        if (!AnachronicInstalled || _anachronicBusy || _anachronicRunning || BlockedByRunningGame()) return;
+        var title = BuiltInRunners.Anachronic.Title;
+        var gameExe = ResolveCoroqGameExe();
+        var gameFolder = Path.GetDirectoryName(gameExe) ?? "";
+        if (AnachronicLaunch.GameProblem(gameFolder) is { } problem)
+        {
+            LocBox.Show(problem, title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var root = AnachronicRoot;
+        if (AnachronicPackage.IsRunningFrom(root))
+        {
+            LocBox.Show("Close Anachronic and the game first.", title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var game = AnachronicGame;
+        var cts = new CancellationTokenSource();
+        var playing = false;
         try
         {
-            Process.Start(new ProcessStartInfo(AnachronicExe) { WorkingDirectory = AnachronicRoot, UseShellExecute = true });
+            var version = game.Version;
+            var ready = game.IsReady(gameFolder, version);
+            if (!ready && !game.LicencesAccepted)
+            {
+                if (LocBox.Show("Before the first start, Anachronic downloads Microsoft's Direct3D 12 runtime and, for a GeForce RTX card, NVIDIA's DLSS files. Then it prepares the game's shaders. This can take from 10 minutes to over an hour and needs about 25 GB. New settings start with the preset 8 GB Fidelity (1440p, DLSS Balanced).\n\nWith Yes you accept Microsoft's and NVIDIA's licences for these files. Start now?",
+                        title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                game.Set(("accepted", "true"));
+            }
+            _anachronicCts = cts;
+            _anachronicRunning = true;
+            _anachronicNote = null;
+            HideRunProblem();
+            if (!ready)
+            {
+                SetAnachronicProgress("Preparing Anachronic...");
+                var rtx = await Task.Run(() => HardwareDetect.Current.Gpu.Name.Contains("RTX", StringComparison.OrdinalIgnoreCase));
+                await game.PrepareAsync(gameFolder, version, rtx,
+                    text => Dispatcher.BeginInvoke(() => { if (_anachronicCts == cts && !playing) SetAnachronicProgress(text); }), AnachronicLog, cts.Token);
+            }
+            if (game.CopySavesOfOtherConsole(game.Get("console"))) AnachronicLog("This console mode had no saves yet, so it got a copy of the other one's.");
+
+            if (!BeginSharedPlay(BuiltInRunners.Anachronic))
+            {
+                _anachronicNote = "Could not start with shared saves. The log below says why.";
+                return;
+            }
+            playing = true;
+            SetAnachronicProgress("Running...");
+            DiscordRpcService.SetBuild(title);
+            PlayTimeStart(BuiltInRunners.Anachronic);
+            AnachronicLog($"> \"{game.Program}\"");
+            var diagnosis = new RunDiagnosis(gameExe);
+            var code = await game.PlayAsync(gameFolder, DeveloperMode(), line => { AnachronicLog(line); diagnosis.Watch(line); }, cts.Token);
+            _anachronicNote = $"The game ended with code {code}.";
+            AnachronicLog(_anachronicNote);
+            ShowRunProblem(diagnosis.Finish(code), AnachronicLog);
+        }
+        catch (OperationCanceledException)
+        {
+            _anachronicNote = playing ? "Stopped." : "Stopped. The next start goes on from here.";
+            AnachronicLog(_anachronicNote);
         }
         catch (Exception ex)
         {
-            _anachronicNote = "Could not start Anachronic.exe: " + ex.Message;
-            SyncPageRunnerStates();
+            _anachronicNote = "ERROR: " + ex.Message;
+            AnachronicLog(_anachronicNote);
         }
+        finally
+        {
+            _anachronicCts = null;
+            _anachronicRunning = false;
+            cts.Dispose();
+            SyncPageRunnerStates();
+            if (playing)
+            {
+                DiscordRpcService.ClearBuild();
+                if (PlayTimeStop(RunnerIds.Anachronic) is { } played) AnachronicLog(played);
+            }
+        }
+    }
+
+    private void AnachronicStop() => _anachronicCts?.Cancel();
+
+    /// <summary>Windows' developer mode. Without it the game must not ask the driver to leave its shaders alone.</summary>
+    private static bool DeveloperMode() =>
+        Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock", "AllowDevelopmentWithoutDevLicense", 0) is 1;
+
+    /// <summary>The choices that are made before the game starts. Everything else is in the game, under F10.</summary>
+    private void AnachronicSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (!AnachronicInstalled || _anachronicBusy || _anachronicRunning) return;
+        var game = AnachronicGame;
+        var boxes = new List<(string Key, ComboBox Box)>();
+        var rows = new List<UIElement> { Txt("These apply from the next start. Resolution, upscaling, frame generation and all other graphics settings are in the game: press F10.") };
+        foreach (var (key, label, _, choices) in AnachronicLaunch.Settings)
+        {
+            var box = new ComboBox { Style = (Style)FindResource("ModernComboBox"), Margin = new Thickness(0, 0, 0, 10) };
+            foreach (var (value, text) in choices) box.Items.Add(new ComboBoxItem { Content = text, Tag = value });
+            var current = game.Get(key);
+            box.SelectedIndex = Array.FindIndex(choices, c => c.Value == current);
+            boxes.Add((key, box));
+            rows.Add(Txt(label, 13, "Text.Body"));
+            rows.Add(box);
+        }
+        var window = NewDialog("Anachronic - Game Settings", 480, 680);
+        var save = new Button { Content = "Save", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(0, 0, 8, 0), IsDefault = true };
+        var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
+        save.Click += (_, _) =>
+        {
+            try
+            {
+                game.Set(boxes.Select(b => (b.Key, (string)((ComboBoxItem)b.Box.SelectedItem).Tag)).ToArray());
+                window.Close();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LocBox.Show("Could not save the settings: " + ex.Message, BuiltInRunners.Anachronic.Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        };
+        var list = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
+        foreach (var row in rows) list.Children.Add(row);
+        window.Content = DialogLayout(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, save, cancel);
+        window.ShowDialog();
     }
 }

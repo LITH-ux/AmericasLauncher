@@ -47,6 +47,7 @@ public partial class MainWindow
 
         AddBuiltIn(BuiltInRunners.Darner, () => DarnerExe);
         AddBuiltIn(BuiltInRunners.ReVictory, () => ReVIctoryExe);
+        AddBuiltIn(BuiltInRunners.Anachronic, () => AnachronicGame.Program);
         foreach (var cnf in Enum.GetValues<CnfRunner>())
             AddBuiltIn(RunnerRegistry.GetCnfRunner(cnf), () => Path.Combine(CnfFolderFor(cnf), "bin", "larp.exe"));
         foreach (var profile in _runnerRegistry.ExecutableProfiles)
