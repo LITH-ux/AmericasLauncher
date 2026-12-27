@@ -37,6 +37,9 @@ if (self is "larp" or "hustler" or "shadermaker")
 }
 
 static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
+// A player's PC may have LARP_ variables of its own. They would show up in what the game is told.
+foreach (var name in Environment.GetEnvironmentVariables().Keys.Cast<string>().Where(n => n.StartsWith("LARP_", StringComparison.OrdinalIgnoreCase)).ToArray())
+    Environment.SetEnvironmentVariable(name, null);
 var root = Directory.CreateTempSubdirectory("anachronic launch test-");   // with spaces, as a player's folder may have
 try
 {
