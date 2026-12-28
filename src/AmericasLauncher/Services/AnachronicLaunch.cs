@@ -142,7 +142,10 @@ internal sealed class AnachronicLaunch(string root)
     // A backslash before the closing quote would escape it ("E:\" is a game folder on its own drive).
     internal static string Quote(string argument) => $"\"{argument}{(argument.EndsWith('\\') ? "\\" : "")}\"";
 
-    /// <summary>A new player starts with Anachronic's own preset "8 GB Fidelity". It needs DLSS, so another card starts plain.</summary>
+    /// <summary>
+    /// A new player starts with Anachronic's own preset "8 GB Fidelity". It needs DLSS, so another card starts plain.
+    /// Everybody starts without the six picture effects, as in Anachronic 1.0.3; F10 in the game turns each one on.
+    /// </summary>
     private static string FirstSettings(bool rtx) =>
         string.Join("\r\n", (string[])
         [
@@ -150,6 +153,7 @@ internal sealed class AnachronicLaunch(string root)
             .. rtx
                 ? (string[])["resolution = 2560x1440", "upscaler = dlss", "upscaler_mode = balanced", "frame_generation = off", "directional_shadow_quality = ultra", "sun_shadow_distance = 300", "drawn_textures_limit = 1.5 GB"]
                 : ["resolution = 1920x1080"],
+            "motion_blur = off", "depth_of_field = off", "vignette = off", "aim_vignette = off", "dark_edges = off", "heat_haze = off",
             "",
         ]);
 
@@ -183,7 +187,7 @@ internal sealed class AnachronicLaunch(string root)
     // ---- The game ---------------------------------------------------------------------------------------------
 
     /// <summary>What the game is told. A null takes away a variable the launcher itself was started with.</summary>
-    internal Dictionary<string, string?> GameEnvironment(string gameFolder, bool developerMode)
+    internal Dictionary<string, string?> GameEnvironment(string gameFolder)
     {
         var config = ReadConfig();
         var console = Choice(config, "console");
@@ -202,7 +206,6 @@ internal sealed class AnachronicLaunch(string root)
         if (Choice(config, "mods") == "false") env["LARP_NO_MODS"] = "1";
         var owned = new[] { ("ultimate", UltimateEdition), ("viceCity", ViceCityPack) }.Where(o => Choice(config, o.Item1) == "true").Select(o => o.Item2).ToArray();
         if (owned.Length > 0) env["LARP_OWNED"] = string.Join(',', owned);
-        if (developerMode && Text(config, "quietDriver") != "false") env["LARP_D3D12_BG_MODE"] = "no-work";
         if (File.Exists(Path.Combine(Bin, "dlss", "nvngx_dlss.dll"))) env["LARP_PC_DLSS"] = "1";
         if (File.Exists(Path.Combine(Bin, "streamline", "sl.interposer.dll"))) env["LARP_PC_STREAMLINE"] = "1";
         if (File.Exists(Path.Combine(Bin, "dlss", "nvngx_dlssd.dll"))) env["LARP_RR"] = Choice(config, "rays") == "true" ? "on" : "off";
@@ -232,7 +235,7 @@ internal sealed class AnachronicLaunch(string root)
     /// Runs the game until it is over and returns its exit code. The first time, the game starts itself anew once it
     /// knows what to prepare, so it is over only when no process of it is left.
     /// </summary>
-    internal async Task<int> PlayAsync(string gameFolder, bool developerMode, Action<string> log, CancellationToken ct)
+    internal async Task<int> PlayAsync(string gameFolder, Action<string> log, CancellationToken ct)
     {
         Directory.CreateDirectory(Cache);
         using var file = TextWriter.Synchronized(OpenLog());
@@ -243,7 +246,7 @@ internal sealed class AnachronicLaunch(string root)
             log(line);
         }
         var code = await ProcessRunner.RunInteractiveAsync(Program, "-skipToIIS", root, Line, _ => { }, ct,
-            GameEnvironment(gameFolder, developerMode), closeInput: true);
+            GameEnvironment(gameFolder), closeInput: true);
         while (await FindAgainAsync(ct) is { } again)
             using (again)
             {

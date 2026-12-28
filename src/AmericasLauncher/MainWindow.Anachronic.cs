@@ -247,7 +247,7 @@ public partial class MainWindow
             PlayTimeStart(BuiltInRunners.Anachronic);
             AnachronicLog($"> \"{game.Program}\"");
             var diagnosis = new RunDiagnosis(gameExe);
-            var code = await game.PlayAsync(gameFolder, DeveloperMode(), line => { AnachronicLog(line); diagnosis.Watch(line); }, cts.Token);
+            var code = await game.PlayAsync(gameFolder, line => { AnachronicLog(line); diagnosis.Watch(line); }, cts.Token);
             _anachronicNote = $"The game ended with code {code}.";
             AnachronicLog(_anachronicNote);
             ShowRunProblem(diagnosis.Finish(code), AnachronicLog);
@@ -277,10 +277,6 @@ public partial class MainWindow
     }
 
     private void AnachronicStop() => _anachronicCts?.Cancel();
-
-    /// <summary>Windows' developer mode. Without it the game must not ask the driver to leave its shaders alone.</summary>
-    private static bool DeveloperMode() =>
-        Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock", "AllowDevelopmentWithoutDevLicense", 0) is 1;
 
     /// <summary>The choices that are made before the game starts. Everything else is in the game, under F10.</summary>
     private void AnachronicSettings_Click(object sender, RoutedEventArgs e)

@@ -93,6 +93,7 @@ try
     Check(File.ReadAllText(At("data-series-s", "7952987A", "settings.ini")) == "mine", "The player's settings were replaced.");
     var first = File.ReadAllText(At("data", "7952987A", "settings.ini"));
     Check(first.Contains("resolution = 2560x1440\r\nupscaler = dlss") && first.Contains("drawn_textures_limit = 1.5 GB"), "The first settings are not the 8 GB Fidelity preset.");
+    Check(new[] { "motion_blur", "depth_of_field", "vignette", "aim_vignette", "dark_edges", "heat_haze" }.All(e => first.Contains($"\r\n{e} = off\r\n")), "A new player does not start without the picture effects.");
     Check(!game.Preparation(gameFolder, "1.0.2", rtx: false, 1).Any(s => s.Arguments.Contains("nvidia")), "NVIDIA's files for another card.");
 
     // The first start in a console mode copies the other one's saves, and never again.
@@ -104,26 +105,27 @@ try
 
     // What the game is told.
     Put(At("bin", "dlss", "nvngx_dlssd.dll"));
-    var env = game.GameEnvironment(gameFolder, developerMode: false);
+    var env = game.GameEnvironment(gameFolder);
     Check(env["LARP_CONSOLE"] == "series-s" && env["LARP_DATA_DIR"] == At("data-series-s") && env["LARP_DLSS_PRESET"] == "M" && env["LARP_RR"] == "on"
         && env["LARP_OWNED"] == "9PN4LLBR8RCH" && !env.ContainsKey("LARP_NO_MODS") && !env.ContainsKey("LARP_D3D12_BG_MODE") && !env.ContainsKey("LARP_DLSS_RR_PRESET"), "The game is told something else.");
-    game.Set(("console", "x"), ("mods", "false"), ("rays", "false"));
-    env = game.GameEnvironment(gameFolder, developerMode: true);
-    Check(!env.ContainsKey("LARP_CONSOLE") && env["LARP_DATA_DIR"] == At("data") && env["LARP_NO_MODS"] == "1" && env["LARP_RR"] == "off" && env["LARP_D3D12_BG_MODE"] == "no-work", "The choices do not reach the game.");
+    // (quietDriver is an entry of Anachronic 1.0.1 and 1.0.2. The game could freeze with it, so it counts no more.)
+    game.Set(("console", "x"), ("mods", "false"), ("rays", "false"), ("quietDriver", "true"));
+    env = game.GameEnvironment(gameFolder);
+    Check(!env.ContainsKey("LARP_CONSOLE") && env["LARP_DATA_DIR"] == At("data") && env["LARP_NO_MODS"] == "1" && env["LARP_RR"] == "off" && !env.ContainsKey("LARP_D3D12_BG_MODE"), "The choices do not reach the game.");
 
     // The game: it is followed when it starts itself anew, and Stop ends it.
     File.Copy(Environment.ProcessPath!, game.Program, overwrite: true);
     game.Set(("console", "s"));
     Environment.SetEnvironmentVariable("LARP_CHECK_INHERITED", "yes");
     Put(At("again")); Put(At("logs", "play.log"), "earlier");
-    var code = await game.PlayAsync(gameFolder, false, Log, default);
+    var code = await game.PlayAsync(gameFolder, Log, default);
     calls = Calls();
     Check(code == 7 && calls.Count(c => c.StartsWith("larp")) == 2, $"The second start was not followed (code {code}).");
     Check(calls[0] == "larp -skipToIIS" && calls[1] == "console series-s, inherited ", "The game was started otherwise: " + calls[0] + ", " + calls[1]);
     Check(File.ReadAllText(At("logs", "play-1.log")) == "earlier" && File.ReadAllText(At("logs", "play.log")).Contains("hello") && log.Any(l => l.Contains("hello")), "The log is not complete.");
     Put(At("stay"));
     using var stop = new CancellationTokenSource();
-    var running = game.PlayAsync(gameFolder, false, Log, stop.Token);
+    var running = game.PlayAsync(gameFolder, Log, stop.Token);
     while (!File.Exists(At("calls.txt"))) await Task.Delay(50);
     Check(AnachronicPackage.IsRunningFrom(root.FullName), "The running game was not seen.");
     stop.Cancel();
