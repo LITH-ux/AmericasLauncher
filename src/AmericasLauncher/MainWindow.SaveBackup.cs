@@ -88,6 +88,8 @@ public partial class MainWindow
             DataFolderSource(BuiltInRunners.CnfGimzzy, Path.Combine(GimzzyDataRoot, "data")),
             DataFolderSource(BuiltInRunners.Tequila, TequilaService.DataDir),
             DataFolderSource(BuiltInRunners.Coroq, Path.Combine(CoroqService.Dir, "data")),
+            new("Suspect Classic", FindSavesFolderIn(Path.Combine(SuspectPackage.ClassicDir, "data")), Path.Combine(SuspectPackage.ClassicDir, "data"), false),
+            new("Suspect Native", FindSavesFolderIn(Path.Combine(SuspectPackage.NativeDir, "data")), Path.Combine(SuspectPackage.NativeDir, "data"), false),
         ];
     }
 

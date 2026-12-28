@@ -161,6 +161,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await AutoCheckUpdateAsync();
 
         Loaded += async (_, _) => await CheckAllRunnersHealthAsync();
+        Loaded += async (_, _) => await RunnerLogos.LoadAsync(_runnerRegistry.Cards);
         Loaded += (_, _) => StartWelcomeIntroIfPending();   // MainWindow.Welcome.cs
         Loaded += async (_, _) => await FindGameOnFirstStartAsync();
         Loaded += (_, _) => UpdateTitleSection(HomeNavButton);
@@ -329,6 +330,7 @@ public partial class MainWindow : Window
             _customReleases.Invalidate(id);
             custom.GitUrl = url;
             custom.HealthState = RunnerHealthState.NotInstalled;
+            _ = RunnerLogos.LoadAsync(_runnerRegistry.Cards.Where(card => card.Profile == custom));
         }
 
         if (status != null)
@@ -1993,7 +1995,26 @@ public partial class MainWindow : Window
     private void UiScale_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (!IsLoaded || UiScaleSlider == null) return;
-        var pct = Math.Round(e.NewValue / 5) * 5;
+        // Scaling while the mouse is down moves the slider away from the pointer: show the number and scale on release.
+        if (System.Windows.Input.Mouse.LeftButton == System.Windows.Input.MouseButtonState.Pressed
+            && (UiScaleSlider.IsMouseOver || UiScaleSlider.IsMouseCaptureWithin))
+        {
+            if (UiScaleText != null) UiScaleText.Text = $"{Math.Round(e.NewValue / 5) * 5:0}%";
+            return;
+        }
+        CommitUiScale();
+    }
+
+    private void UiScale_MouseReleased(object sender, System.Windows.Input.MouseButtonEventArgs e) => CommitUiScale();
+
+    // Also covers a drag that ends without a button release, such as switching windows.
+    private void UiScale_CaptureLost(object sender, System.Windows.Input.MouseEventArgs e) => CommitUiScale();
+
+    private void CommitUiScale()
+    {
+        if (!IsLoaded) return;
+        var pct = Math.Round(UiScaleSlider.Value / 5) * 5;
+        if (pct == _config.UiScale) { if (UiScaleText != null) UiScaleText.Text = $"{pct:0}%"; return; }
         _config.UiScale = pct;
         _configService.Save(_config);
         ApplyUiScale(pct);

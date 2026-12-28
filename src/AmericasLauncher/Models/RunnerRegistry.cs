@@ -67,6 +67,9 @@ internal sealed class RunnerRegistry
         new(RunnerIds.Darner, RunnerPage.LaunchGame, [DedicatedRelease],
             launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false),
             existingInstallation: new(Folder, "darner.exe", AllowEmptyFolder: true)),
+        new(RunnerIds.Suspect, RunnerPage.LaunchGame, [DedicatedRelease],
+            launcherOptions: new(CanCloseOnStart: true, CanCloseOnExit: true),
+            capabilities: DirectRuntime | NvidiaProfile),
 
         new(RunnerIds.Sandbar, RunnerPage.OtherRunners, [GitSource],
             launcherOptions: new(CanCloseOnStart: true, CanCloseOnExit: true),
@@ -275,6 +278,11 @@ internal sealed class RunnerRegistry
         {
             Id = RunnerIds.ReVictory, Author = "  by ReTerryDavis",
             Notes = "Install downloads victory.exe into your Game Folder (set in Settings). Launch Game starts it; Stop Game ends it."
+        });
+        AddDefault(new RunnerProfile
+        {
+            Id = RunnerIds.Suspect, Author = "  by DKSus17", IsNew = true, GitUrl = "https://github.com/DKSus17/Suspect",
+            Notes = "Single card for Suspect Classic (3.x, NVIDIA) and Suspect Native (NVIDIA, AMD, Intel). Switch engines and install from the Install menu."
         });
         AddDefault(new RunnerProfile
         {

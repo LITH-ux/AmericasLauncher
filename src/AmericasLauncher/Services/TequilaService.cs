@@ -59,6 +59,7 @@ public static class TequilaService
         new("XeSS", "Intel XeSS", @"xess\libxess.dll"),
         new("SDL3", "SDL3", "SDL3.dll"),
         new("DLSSINT8", "DLSS INT8 Accelerator (optional)", @"dlss-int8\dlssg_sm86.dll", Optional: true),
+        new(DlssNeuralRendering.Key, "NVIDIA DLSS 5 Neural Rendering (experimental, optional)", @"dlss\nvngx_dlssnr.dll", Optional: true),
     };
 
     public static bool HasRuntime(Runtime runtime) => File.Exists(Path.Combine(Dir, runtime.Marker));

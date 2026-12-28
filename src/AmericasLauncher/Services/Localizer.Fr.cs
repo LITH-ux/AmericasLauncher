@@ -83,7 +83,7 @@ Up to date ||| À jour
 New update available ||| Mise à jour disponible
 Could not check for updates ||| Impossible de rechercher les mises à jour
 Best with Both ||| Idéal avec les deux
-Best with AMD ||| Idéal avec AMD
+One runner for both makers. It has an AMD | NVIDIA button at the top: it finds your card and opens the right edition. ||| Un seul runner pour les deux fabricants. Il a un bouton AMD | NVIDIA en haut : il détecte votre carte et ouvre la bonne édition.
 Best with Nvidia ||| Idéal avec Nvidia
 Best with Unknown ||| Idéal avec inconnu
 Custom GitHub Repository ||| Dépôt GitHub personnalisé
@@ -1942,7 +1942,6 @@ Installed {0} to {1}. ||| {0} installé dans {1}.
 Removed from {0}. ||| Retiré de {0}.
 Keeps your best save in {0} backup slots. ||| Garde votre meilleure sauvegarde dans {0} emplacements.
 No {0} in {1}. ||| Pas de {0} dans {1}.
-Delete FasterMP from {0}? ||| Supprimer FasterMP de {0} ?
 Delete VarIable Weather Everywhere from {0}? Its VarIableWeather.ini settings are deleted too. ||| Supprimer VarIable Weather Everywhere de {0} ? Ses réglages VarIableWeather.ini sont supprimés aussi.
 New Setup: {0} ||| Nouvelle configuration : {0}
 Runner: {0}. Check Update, then Play Series S or Series X. ||| Runner : {0}. Vérifier les mises à jour, puis Jouer en Series S ou Series X.
@@ -1995,16 +1994,13 @@ Uninstall this CNF runner from your device. ||| Désinstaller ce runner CNF de v
 Delete FoxHound's installed files? ||| Supprimer les fichiers installés de FoxHound ?
 The launcher did not download this copy, so it does not delete it. ||| Le lanceur n'a pas téléchargé cette copie, il ne la supprime donc pas.
 VarIable Weather Everywhere ||| VarIable Weather Everywhere
-FasterMP ||| FasterMP
 More varied weather ||| Une météo plus variée
 When this mod runs, Vodka's own Weather fix setting is turned off. ||| Quand ce mod tourne, l'option Weather fix propre à Vodka est désactivée.
 Weather Settings ||| Paramètres météo
 Opens VarIableWeather.ini in the mods folder. ||| Ouvre VarIableWeather.ini dans le dossier des mods.
 Weather comes in spells: fair weather from the game, then unsettled weather of clouds, rain, thunder and storms. Install asks which runner it is for. Weather Settings edits VarIableWeather.ini (spell lengths, variance, hurricanes). ||| La météo vient par périodes : d'abord la météo du jeu, puis une météo instable faite de nuages, pluie, tonnerre et orages. L'installation demande pour quel runner elle est. Paramètres météo modifie VarIableWeather.ini (durée des périodes, variance, ouragans).
-Press F8 in the game to open the FasterMP menu. Choose a server to join and play together. ||| Appuyez sur F8 dans le jeu pour ouvrir le menu FasterMP. Choisissez un serveur pour jouer ensemble.
 Host server ||| Héberger un serveur
 Opens the hosting guide. ||| Ouvre le guide d'hébergement.
-Multiplayer for Larp: see each other, drive, fight and talk together. Install asks which runner it is for. Host server explains how to run a server. ||| Multijoueur pour Larp : se voir, conduire, combattre et discuter ensemble. L'installation demande pour quel runner elle est. Héberger un serveur explique comment en lancer un.
 Vodka-RDNA ||| Vodka-RDNA
 Vodka - AMD Radeon ||| Vodka - AMD Radeon
 Theme ||| Thème
@@ -2421,6 +2417,7 @@ For Darner, enable mods when asked during install. You can also change Load mods
 Français ||| Français
 Galego ||| Galego
 Game Extension ||| Extension du jeu
+PC Specific and Fixes ||| Spécifique PC et correctifs
 Game folder ||| Dossier du jeu
 Game settings ||| Paramètres du jeu
 Gimzzy ||| gimzzy
@@ -2697,5 +2694,35 @@ SDL3 download failed. See the log. ||| Échec du téléchargement de SDL3. Consu
 Download the DLSS, FSR and SDL3 files Darner can use. ||| Télécharge les fichiers DLSS, FSR et SDL3 que Darner peut utiliser.
 Graphics card ||| Carte graphique
 Move Runner folder to another location ||| Déplacer le dossier du runner vers un autre emplacement
+Check updates for all mods ||| Rechercher les mises à jour de tous les mods
+Update all mods ||| Mettre à jour tous les mods
+Another mod is being installed or checked. Wait for it to finish. ||| Un autre mod est en cours d'installation ou de vérification. Attendez la fin.
+Close the game first, then update the mods. ||| Fermez d'abord le jeu, puis mettez les mods à jour.
+Checking {0}... ||| Vérification de {0}...
+Updating {0}... ||| Mise à jour de {0}...
+Updates available: ||| Mises à jour disponibles :
+Updated: ||| Mis à jour :
+Could not check or update: ||| Impossible de vérifier ou de mettre à jour :
+All installed mods are up to date. ||| Tous les mods installés sont à jour.
+Music in the game's radio ||| De la musique dans la radio du jeu
+AI NPCs (VISE plugin) ||| PNJ IA (plugin VISE)
+AI NPCs for GTA VI story mode ||| PNJ IA pour le mode histoire de GTA VI
+ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET est un plugin VISE. Vise Mod doit d'abord être installé dans le runner.
+NPC styles in shops ||| Styles de PNJ en boutique
+NPC styles and clothes in shops ||| Styles et vêtements de PNJ en boutique
+ExtendedShops is a VISE plugin (0.9.8+). Vise Mod must be installed in the runner first. ||| ExtendedShops est un plugin VISE (0.9.8+). Vise Mod doit d'abord être installé dans le runner.
+TRAP phone app ||| Application téléphone TRAP
+TRAP phone app & street career ||| Application téléphone TRAP et carrière de rue
+VICEHUSTLING is a VISE plugin. Vise Mod must be installed in the runner first. ||| VICEHUSTLING est un plugin VISE. Vise Mod doit d'abord être installé dans le runner.
+More phone app slots ||| Plus d'emplacements d'applis
+64 custom phone app slots ||| 64 emplacements d'applis personnalisées
+VISE More Tiles is a VISE plugin. Vise Mod must be installed in the runner first. ||| VISE More Tiles est un plugin VISE. Vise Mod doit d'abord être installé dans le runner.
+Emote wheel (VISE plugin) ||| Roue d'emotes (plugin VISE)
+157 emotes, wheel & party mode ||| 157 emotes, roue et mode fête
+VI Emotes is a VISE plugin. The latest Vise Mod must be installed in the runner first. ||| VI Emotes est un plugin VISE. La dernière version de Vise Mod doit d'abord être installée dans le runner.
+Classic (3.x) | Native ||| Classique (3.x) | Natif
+Suspect is not installed. Click Install first. ||| Suspect n'est pas installé. Cliquez d'abord sur Installer.
+Use Suspect Classic (3.x) ||| Utiliser Suspect Classic (3.x)
+Use Suspect Native ||| Utiliser Suspect Native
 """;
 }

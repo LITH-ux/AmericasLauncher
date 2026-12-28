@@ -38,7 +38,8 @@ public partial class MainWindow
             return new Spot(id, CnfDisplayName(runner), folder, state, null, null, []);
 
         var more = new List<(string, Action)>();
-        if (installed) more.Add(("Move folder…", () =>
+        var moveLabel = runner == CnfRunner.Community ? "Move Runner folder to another location" : "Move folder…";
+        if (installed) more.Add((moveLabel, () =>
         {
             if (TryOpenCnfCard(runner)) CnfMoveFolder_Click(this, new RoutedEventArgs());
         }));
@@ -176,7 +177,18 @@ public partial class MainWindow
         try
         {
             win.Show();
-            result = await _storage.MoveAsync(plan, progress);
+            result = await _storage.MoveAsync(plan, progress, commit: runner != CnfRunner.Community ? null : () => Dispatcher.Invoke(() =>
+            {
+                // Saved before the original is deleted; a failed save leaves the original in use.
+                var previous = _config.CnfCommunityFolder;
+                _config.CnfCommunityFolder = plan.Destination;
+                try { _configService.SaveOrThrow(_config); }
+                catch
+                {
+                    _config.CnfCommunityFolder = previous;
+                    throw;
+                }
+            }));
         }
         catch (Exception ex)
         {
@@ -191,9 +203,10 @@ public partial class MainWindow
 
         if (result == null)
         {
-            LocBox.Show("Could not move CNF-Larp: " + error, "CNF", MessageBoxButton.OK, MessageBoxImage.Error);
+            LocBox.Show("Could not move CNF-Larp. Nothing was changed; your files are still in " + source.Path + ".\n\n" + error, "CNF", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
+        if (runner == CnfRunner.Community) RelocateLaunchOptions(id, source.Path, result.Destination, null);
         SaveCnfFolderChange(runner);
         if (result.Warnings.Count > 0)
         {

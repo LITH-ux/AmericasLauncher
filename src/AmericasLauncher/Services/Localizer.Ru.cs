@@ -83,7 +83,7 @@ Up to date ||| Актуально
 New update available ||| Доступно обновление
 Could not check for updates ||| Не удалось проверить обновления
 Best with Both ||| Лучше всего: оба
-Best with AMD ||| Лучше всего: AMD
+One runner for both makers. It has an AMD | NVIDIA button at the top: it finds your card and opens the right edition. ||| Один раннер для обоих производителей. Вверху есть кнопка AMD | NVIDIA: она определяет вашу видеокарту и открывает нужную версию.
 Best with Nvidia ||| Лучше всего: Nvidia
 Best with Unknown ||| Лучше всего: неизвестно
 Custom GitHub Repository ||| Свой репозиторий GitHub
@@ -1706,16 +1706,13 @@ Uninstall this CNF runner from your device. ||| Удалить этот CNF-ра
 Delete FoxHound's installed files? ||| Удалить установленные файлы FoxHound?
 The launcher did not download this copy, so it does not delete it. ||| Лаунчер не скачивал эту копию, поэтому не удаляет её.
 VarIable Weather Everywhere ||| VarIable Weather Everywhere
-FasterMP ||| FasterMP
 More varied weather ||| Более разнообразная погода
 When this mod runs, Vodka's own Weather fix setting is turned off. ||| Пока этот мод запущен, собственная настройка Weather fix в Vodka выключена.
 Weather Settings ||| Настройки погоды
 Opens VarIableWeather.ini in the mods folder. ||| Открывает VarIableWeather.ini в папке модов.
 Weather comes in spells: fair weather from the game, then unsettled weather of clouds, rain, thunder and storms. Install asks which runner it is for. Weather Settings edits VarIableWeather.ini (spell lengths, variance, hurricanes). ||| Погода идёт периодами: сначала погода самой игры, затем неустойчивая погода с облаками, дождём, грозой и штормами. Установка спрашивает, для какого раннера мод. Настройки погоды редактируют VarIableWeather.ini (длительность периодов, изменчивость, ураганы).
-Press F8 in the game to open the FasterMP menu. Choose a server to join and play together. ||| Нажмите F8 в игре, чтобы открыть меню FasterMP. Выберите сервер и играйте вместе.
 Host server ||| Хостить сервер
 Opens the hosting guide. ||| Открывает руководство по хостингу.
-Multiplayer for Larp: see each other, drive, fight and talk together. Install asks which runner it is for. Host server explains how to run a server. ||| Мультиплеер для Larp: видеть друг друга, ездить, сражаться и общаться вместе. Установка спрашивает, для какого раннера мод. Хостинг сервера объясняет, как его запустить.
 Vodka-RDNA ||| Vodka-RDNA
 Vodka - AMD Radeon ||| Vodka — AMD Radeon
 Theme ||| Тема
@@ -2387,7 +2384,6 @@ The CPU needs AVX2. If you built the runner yourself, clear any RUSTFLAGS target
 Installed {0} to {1}. ||| Установлено {0} в {1}.
 Removed from {0}. ||| Удалено из {0}.
 No {0} in {1}. ||| Нет {0} в {1}.
-Delete FasterMP from {0}? ||| Удалить FasterMP из {0}?
 Delete VarIable Weather Everywhere from {0}? Its VarIableWeather.ini settings are deleted too. ||| Удалить VarIable Weather Everywhere из {0}? Его настройки VarIableWeather.ini тоже будут удалены.
 New Setup: {0} ||| Новая настройка: {0}
 Runner: {0}. Check Update, then Play Series S or Series X. ||| Раннер: {0}. Проверьте обновление, затем запустите Series S или Series X.
@@ -2444,6 +2440,7 @@ For Darner, enable mods when asked during install. You can also change Load mods
 Français ||| Français
 Galego ||| Galego
 Game Extension ||| Расширение игры
+PC Specific and Fixes ||| Для ПК и исправления
 Game folder ||| Папка игры
 Game settings ||| Настройки игры
 Gimzzy ||| gimzzy
@@ -2720,5 +2717,35 @@ SDL3 download failed. See the log. ||| Не удалось скачать SDL3. 
 Download the DLSS, FSR and SDL3 files Darner can use. ||| Скачивает файлы DLSS, FSR и SDL3, которые может использовать Darner.
 Graphics card ||| Видеокарта
 Move Runner folder to another location ||| Переместить папку раннера в другое место
+Check updates for all mods ||| Проверить обновления всех модов
+Update all mods ||| Обновить все моды
+Another mod is being installed or checked. Wait for it to finish. ||| Устанавливается или проверяется другой мод. Дождитесь окончания.
+Close the game first, then update the mods. ||| Сначала закройте игру, затем обновите моды.
+Checking {0}... ||| Проверка {0}...
+Updating {0}... ||| Обновление {0}...
+Updates available: ||| Доступны обновления:
+Updated: ||| Обновлено:
+Could not check or update: ||| Не удалось проверить или обновить:
+All installed mods are up to date. ||| Все установленные моды обновлены.
+Music in the game's radio ||| Музыка в игровом радио
+AI NPCs (VISE plugin) ||| ИИ NPC (плагин VISE)
+AI NPCs for GTA VI story mode ||| ИИ NPC для сюжетного режима GTA VI
+ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET — это плагин VISE. Сначала необходимо установить Vise Mod в раннер.
+NPC styles in shops ||| Стили NPC в магазинах
+NPC styles and clothes in shops ||| Стили и одежда NPC в магазинах
+ExtendedShops is a VISE plugin (0.9.8+). Vise Mod must be installed in the runner first. ||| ExtendedShops — это плагин VISE (0.9.8+). Сначала необходимо установить Vise Mod в раннер.
+TRAP phone app ||| Приложение TRAP
+TRAP phone app & street career ||| Приложение TRAP и уличная карьера
+VICEHUSTLING is a VISE plugin. Vise Mod must be installed in the runner first. ||| VICEHUSTLING — это плагин VISE. Сначала необходимо установить Vise Mod в раннер.
+More phone app slots ||| Больше слотов приложений
+64 custom phone app slots ||| 64 пользовательских слота приложений
+VISE More Tiles is a VISE plugin. Vise Mod must be installed in the runner first. ||| VISE More Tiles — это плагин VISE. Сначала необходимо установить Vise Mod в раннер.
+Emote wheel (VISE plugin) ||| Колесо эмоций (плагин VISE)
+157 emotes, wheel & party mode ||| 157 эмоций, колесо и режим вечеринки
+VI Emotes is a VISE plugin. The latest Vise Mod must be installed in the runner first. ||| VI Emotes — это плагин VISE. Сначала необходимо установить последнюю версию Vise Mod в раннер.
+Classic (3.x) | Native ||| Классический (3.x) | Нативный
+Suspect is not installed. Click Install first. ||| Suspect не установлен. Сначала нажмите «Установить».
+Use Suspect Classic (3.x) ||| Использовать Suspect Classic (3.x)
+Use Suspect Native ||| Использовать Suspect Native
 """;
 }

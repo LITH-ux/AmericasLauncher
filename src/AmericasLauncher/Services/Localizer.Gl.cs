@@ -81,7 +81,7 @@ Up to date ||| Ao día
 New update available ||| Actualización dispoñible
 Could not check for updates ||| Non se puido buscar actualizacións
 Best with Both ||| Mellor con ambas
-Best with AMD ||| Mellor con AMD
+One runner for both makers. It has an AMD | NVIDIA button at the top: it finds your card and opens the right edition. ||| Un só runner para os dous fabricantes. Ten un botón AMD | NVIDIA arriba: atopa a túa tarxeta e abre a edición correcta.
 Best with Nvidia ||| Mellor con Nvidia
 Best with Unknown ||| Mellor con descoñecida
 Custom GitHub Repository ||| Repositorio de GitHub personalizado
@@ -1677,16 +1677,13 @@ Uninstall this CNF runner from your device. ||| Desinstala este runner CNF do te
 Delete FoxHound's installed files? ||| Eliminar os ficheiros instalados de FoxHound?
 The launcher did not download this copy, so it does not delete it. ||| O lanzador non descargou esta copia, así que non a elimina.
 VarIable Weather Everywhere ||| VarIable Weather Everywhere
-FasterMP ||| FasterMP
 More varied weather ||| Tempo máis variado
 When this mod runs, Vodka's own Weather fix setting is turned off. ||| Cando este mod se executa, a opción Weather fix propia de Vodka desactívase.
 Weather Settings ||| Axustes do tempo
 Opens VarIableWeather.ini in the mods folder. ||| Abre VarIableWeather.ini na cartafol de mods.
 Weather comes in spells: fair weather from the game, then unsettled weather of clouds, rain, thunder and storms. Install asks which runner it is for. Weather Settings edits VarIableWeather.ini (spell lengths, variance, hurricanes). ||| O tempo chega en períodos: primeiro o tempo do xogo e despois un tempo inestable de nubes, chuvia, trebóns e tormentas. A instalación pregunta para que runner é. Axustes do tempo edita VarIableWeather.ini (duración dos períodos, variación, furacáns).
-Press F8 in the game to open the FasterMP menu. Choose a server to join and play together. ||| Preme F8 no xogo para abrir o menú de FasterMP. Escolle un servidor para xogar xuntos.
 Host server ||| Aloxar servidor
 Opens the hosting guide. ||| Abre a guía de aloxamento.
-Multiplayer for Larp: see each other, drive, fight and talk together. Install asks which runner it is for. Host server explains how to run a server. ||| Multixogador para Larp: velos, conducir, loitar e falar xuntos. A instalación pregunta para que runner é. Aloxar servidor explica como executar un.
 Vodka-RDNA ||| Vodka-RDNA
 Vodka - AMD Radeon ||| Vodka - AMD Radeon
 Theme ||| Tema
@@ -2345,7 +2342,6 @@ The CPU needs AVX2. If you built the runner yourself, clear any RUSTFLAGS target
 Installed {0} to {1}. ||| Instalado {0} en {1}.
 Removed from {0}. ||| Eliminado de {0}.
 No {0} in {1}. ||| Non hai {0} en {1}.
-Delete FasterMP from {0}? ||| Eliminar FasterMP de {0}?
 Delete VarIable Weather Everywhere from {0}? Its VarIableWeather.ini settings are deleted too. ||| Eliminar VarIable Weather Everywhere de {0}? Os seus axustes VarIableWeather.ini tamén se eliminan.
 New Setup: {0} ||| Nova configuración: {0}
 Runner: {0}. Check Update, then Play Series S or Series X. ||| Runner: {0}. Comproba Actualizar e despois Jugar Series S ou Series X.
@@ -2402,6 +2398,7 @@ For Darner, enable mods when asked during install. You can also change Load mods
 Français ||| Français
 Galego ||| Galego
 Game Extension ||| Extensión do xogo
+PC Specific and Fixes ||| Específicos de PC e correccións
 Game folder ||| Cartafol do xogo
 Game settings ||| Axustes do xogo
 Gimzzy ||| gimzzy
@@ -2678,5 +2675,35 @@ SDL3 download failed. See the log. ||| Fallou a descarga de SDL3. Consulta o rex
 Download the DLSS, FSR and SDL3 files Darner can use. ||| Descarga os ficheiros DLSS, FSR e SDL3 que Darner pode usar.
 Graphics card ||| Tarxeta gráfica
 Move Runner folder to another location ||| Mover o cartafol do runner a outra localización
+Check updates for all mods ||| Buscar actualizacións de todos os mods
+Update all mods ||| Actualizar todos os mods
+Another mod is being installed or checked. Wait for it to finish. ||| Estase instalando ou comprobando outro mod. Agarda a que remate.
+Close the game first, then update the mods. ||| Pecha primeiro o xogo e despois actualiza os mods.
+Checking {0}... ||| Comprobando {0}...
+Updating {0}... ||| Actualizando {0}...
+Updates available: ||| Actualizacións dispoñibles:
+Updated: ||| Actualizados:
+Could not check or update: ||| Non se puido comprobar ou actualizar:
+All installed mods are up to date. ||| Todos os mods instalados están ao día.
+Music in the game's radio ||| Música na radio do xogo
+AI NPCs (VISE plugin) ||| NPC con IA (plugin VISE)
+AI NPCs for GTA VI story mode ||| NPC con IA para o modo historia de GTA VI
+ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET é un plugin VISE. Primeiro debe instalarse Vise Mod.
+NPC styles in shops ||| Estilos de NPC nas tendas
+NPC styles and clothes in shops ||| Estilos e roupa de NPC nas tendas
+ExtendedShops is a VISE plugin (0.9.8+). Vise Mod must be installed in the runner first. ||| ExtendedShops é un plugin VISE (0.9.8+). Primeiro debe instalarse Vise Mod.
+TRAP phone app ||| App de teléfono TRAP
+TRAP phone app & street career ||| App TRAP e carreira na rúa
+VICEHUSTLING is a VISE plugin. Vise Mod must be installed in the runner first. ||| VICEHUSTLING é un plugin VISE. Primeiro debe instalarse Vise Mod.
+More phone app slots ||| Máis espazos para apps
+64 custom phone app slots ||| 64 espazos personalizados para apps
+VISE More Tiles is a VISE plugin. Vise Mod must be installed in the runner first. ||| VISE More Tiles é un plugin VISE. Primeiro debe instalarse Vise Mod.
+Emote wheel (VISE plugin) ||| Roda de emotes (plugin VISE)
+157 emotes, wheel & party mode ||| 157 emotes, roda e modo festa
+VI Emotes is a VISE plugin. The latest Vise Mod must be installed in the runner first. ||| VI Emotes é un plugin VISE. Primeiro debe instalarse a última versión de Vise Mod.
+Classic (3.x) | Native ||| Clásico (3.x) | Nativo
+Suspect is not installed. Click Install first. ||| Suspect non está instalado. Fai clic primeiro en Instalar.
+Use Suspect Classic (3.x) ||| Usar Suspect Classic (3.x)
+Use Suspect Native ||| Usar Suspect Native
 """;
 }
