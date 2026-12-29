@@ -252,6 +252,7 @@ public partial class MainWindow
     {
         var label = native ? "Native" : "Classic";
         _suspectBusy = true;
+        var wasInstalled = SuspectPackage.IsInstalled(native);
         _suspectStatus = $"Preparing Suspect {label} installation...";
         UpdatePageRunnerUi();
         try
@@ -277,6 +278,16 @@ public partial class MainWindow
             SuspectLog($"Installed Suspect {label} {chosen.Tag} ({chosen.AssetName}) in {SuspectPackage.DirFor(native)}.");
             SyncPageRunnerStates();
             RefreshLocationBars();
+            if (!wasInstalled && _runnerRegistry.FindProfile(RunnerIds.Suspect) is { } suspectProfile)
+            {
+                Opened("runtime:suspect");
+                UpdateRuntimeButtonColor(suspectProfile);
+                Dispatcher.BeginInvoke(() =>
+                {
+                    ShowVodkaRuntimeDialog(suspectProfile);
+                    ShowSuspectGameSettings();
+                });
+            }
         }
         catch (Exception ex)
         {
@@ -332,11 +343,13 @@ public partial class MainWindow
                 SetSuspectPrompt(plain);
                 Dispatcher.BeginInvoke(() => RunnerConsole.FocusInputFor(RunnerIds.Suspect));
             }
-            var launchEnv = _launchStore.Get(RunnerIds.Suspect)?.Env is { Count: > 0 } saved
+            var launchOptions = _launchStore.Get(RunnerIds.Suspect);
+            var launchEnv = launchOptions?.Env is { Count: > 0 } saved
                 ? saved.ToDictionary(kv => kv.Key, kv => (string?)kv.Value, StringComparer.OrdinalIgnoreCase)
                 : null;
+            var fullArgs = string.IsNullOrWhiteSpace(launchOptions?.ExtraArgs) ? args : $"{args} {launchOptions.ExtraArgs.Trim()}";
             var code = await ProcessRunner.RunInteractiveAsync(
-                exe, args, Path.GetDirectoryName(exe), Line,
+                exe, fullArgs, Path.GetDirectoryName(exe), Line,
                 send => { _suspectSend = send; },
                 cts.Token,
                 environment: launchEnv,
@@ -369,4 +382,9 @@ public partial class MainWindow
     private void SuspectStop_Click(object sender, RoutedEventArgs e) => SuspectStop();
 
     private void SuspectStop() => _suspectCts?.Cancel();
+
+    /// <summary>The "Installed in" bar: the active Suspect edition's folder, with Open only.</summary>
+    private Spot SuspectSpot() => new(RunnerIds.Suspect, "Suspect",
+        SuspectPackage.DirFor(SuspectIsNative),
+        SuspectPackage.ExePathFor(SuspectIsNative) != null ? SpotState.Installed : SpotState.NotInstalled, null, null, []);
 }

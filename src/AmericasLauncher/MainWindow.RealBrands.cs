@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using AmericasLauncher.Models;
 using AmericasLauncher.Services;
 
 namespace AmericasLauncher;
@@ -173,7 +174,8 @@ public partial class MainWindow
         var installed = ViseTargets()
             .Select(t => (T: t, Dir: ViseRunnerDir(t)))
             .Where(r => r.Dir != null)
-            .Select(r => (r.T, Dir: r.Dir!, Vise: ViseInstalledVersion(r.Dir!) != null))
+            .Select(r => (r.T, Dir: r.Dir!, Vise: ViseInstalledVersion(r.Dir!) != null
+                || (r.T.Runner.Id == RunnerIds.Suspect && (ViseInstalledVersion(SuspectPackage.Root) != null || ViseInstalledVersion(SuspectPackage.ModsDir) != null))))
             .ToList();
         if (!installed.Any(r => r.Vise))
         {

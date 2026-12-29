@@ -702,8 +702,10 @@ public partial class MainWindow
     /// <summary>Gold while no runtime file is downloaded yet, the normal grey once at least one is.</summary>
     private void UpdateRuntimeButtonColor(RunnerProfile? profile)
     {
+        var isSuspect = profile?.Definition.Id == RunnerIds.Suspect;
+        var seenSuspect = isSuspect && _config.SeenNewTags.Contains("runtime:suspect");
         var dir = profile?.Supports(RunnerCapability.DirectRuntime) == true ? VodkaOutputDir(profile) : null;
-        var anyInstalled = dir != null && VodkaRuntimes.Any(r => RuntimeInstalled(dir, r));
+        var anyInstalled = seenSuspect || (dir != null && VodkaRuntimes.Any(r => RuntimeInstalled(dir, r)));
         if (anyInstalled)
         {
             RuntimeButton.ClearValue(Control.BackgroundProperty);
@@ -721,6 +723,11 @@ public partial class MainWindow
         if (SelectedProfile is { } mini && IsMiniXs(mini)) { ShowMiniXsRuntimeDialog(); return; }
         if (SelectedProfile?.Definition.Id == RunnerIds.Tequila) { ShowTequilaRuntimeDialog(); return; }
         if (SelectedProfile is not { } profile || !profile.Supports(RunnerCapability.DirectRuntime)) return;
+        if (profile.Definition.Id == RunnerIds.Suspect)
+        {
+            Opened("runtime:suspect");
+            UpdateRuntimeButtonColor(profile);
+        }
         ShowVodkaRuntimeDialog(profile);
     }
 
@@ -865,6 +872,7 @@ public partial class MainWindow
         {
             Content = "NVIDIA profile…", Style = (Style)FindResource("SecondaryButton"),
             Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(8, 0, 0, 12),
+            Visibility = profile.Id == RunnerIds.Suspect ? Visibility.Collapsed : Visibility.Visible,
             ToolTip = $"After building {profile.DisplayName}, apply its NVIDIA shader heap setting."
         };
 
@@ -872,6 +880,7 @@ public partial class MainWindow
         {
             Content = "Ultimate Edition", Style = (Style)FindResource("SecondaryButton"),
             Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(8, 0, 0, 12),
+            Visibility = profile.Id == RunnerIds.Suspect ? Visibility.Collapsed : Visibility.Visible,
             ToolTip = "Adds the Ultimate Edition and Vice City Pack store ids to the launch options (" + EnvPrefix(profile) + "OWNED)."
         };
         ownedDurables.Click += (_, _) => AddVodkaOwnedDurables(profile);

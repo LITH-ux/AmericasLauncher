@@ -80,6 +80,8 @@ public static class TequilaService
         public bool PerfOverlay { get; set; }
         public bool Trophies { get; set; } = true;
         public bool WeatherFix { get; set; } = true;
+        public bool UltimateEdition { get; set; }
+        public bool ViceCityPack { get; set; }
     }
 
     public static State LoadState()
@@ -337,6 +339,10 @@ public static class TequilaService
         env["LARP_ACHIEVEMENTS"] = state.Trophies ? "1" : null;
         env["LARP_WEATHER_FIX"] = state.WeatherFix ? "1" : "0";
         env["LARP_DS_SPEAKER"] = "0";
+        var owned = new List<string>();
+        if (state.UltimateEdition) owned.Add("9PN4LLBR8RCH");
+        if (state.ViceCityPack) owned.Add("9PLVSSH8849X");
+        env["LARP_OWNED"] = owned.Count > 0 ? string.Join(",", owned) : null;
 
         var args = $"run \"{GameExe(gameFolder)}\" --execute --console {(state.SeriesS ? "series-s" : "series-x")} --"
             + (state.SkipIntro ? " -skipToIIS" : "");

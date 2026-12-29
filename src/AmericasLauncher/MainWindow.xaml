@@ -589,14 +589,14 @@
                                 </Border>
                             </DockPanel>
                         </RadioButton>
-                        <RadioButton x:Name="RuntimeNavButton" GroupName="Nav"
+                        <RadioButton x:Name="RuntimeNavButton" GroupName="Nav" IsEnabled="False"
                                      Style="{StaticResource NavRadioStyle}" HorizontalContentAlignment="Stretch"
                                      Checked="Nav_Checked">
                             <DockPanel>
-                                <TextBlock Style="{StaticResource NavIcon}" Margin="0" HorizontalAlignment="Left" Text="&#xE70F;"/>
-                                <TextBlock Text="Runtime" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                                <Border Tag="new:runtime" Background="Transparent" CornerRadius="4" Padding="6,1" Margin="8,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
+                                <TextBlock Style="{StaticResource NavIcon}" Margin="0" HorizontalAlignment="Left" Text="&#xE7FC;"/>
+                                <TextBlock Text="Runners" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                <Border Background="Transparent" CornerRadius="4" Padding="6,1" Margin="8,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock Text="Soon" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Muted}"/>
                                 </Border>
                             </DockPanel>
                         </RadioButton>
@@ -605,7 +605,7 @@
                                      Style="{StaticResource NavRadioStyle}" HorizontalContentAlignment="Stretch">
                             <DockPanel>
                                 <TextBlock Style="{StaticResource NavIcon}" Margin="0" HorizontalAlignment="Left" Text="&#xE896;"/>
-                                <TextBlock Text="Game" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Download Game" Margin="12,0,0,0" VerticalAlignment="Center"/>
                                 <Border Tag="new:game" Background="Transparent" CornerRadius="4" Padding="6,1" Margin="8,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
                                 </Border>
@@ -1321,6 +1321,12 @@
                                             <Button x:Name="RuntimeButton" Style="{StaticResource DockButton}" Tag="&#xE70F;" Content="Runtime" Margin="0,0,10,8"
                                                     Visibility="Collapsed" ToolTip="Download the runtime files (DLSS, Streamline, FSR, ...) next to vodka.exe."
                                                     Click="Runtime_Click"/>
+                                            <Button x:Name="SuspectGameSettingsButton" Style="{StaticResource DockButton}" Tag="&#xE713;" Content="Game Settings" Margin="0,0,10,8"
+                                                    Visibility="Collapsed" ToolTip="Edit the key settings in Suspect's settings.ini."
+                                                    Click="SuspectGameSettings_Click"/>
+                                            <Button x:Name="SetupCheckButton" Style="{StaticResource DockButton}" Tag="&#xE9D5;" Content="Check setup" Margin="0,0,10,8"
+                                                    Visibility="Collapsed" ToolTip="Look at the runner, the game paths and the save folder before Play. Nothing is changed."
+                                                    Click="SetupCheck_Click"/>
                                                                                         <!-- Secondary actions share one dock; what shows depends on the runner (MainWindow.RunnerList.cs) -->
                                             <Border x:Name="LaunchActionDock" Style="{StaticResource ActionDock}" Margin="0,0,10,8">
                                                 <!-- Wraps: in a narrow window (or a long language) the last buttons go to a second line instead of being cut off -->
@@ -2742,7 +2748,7 @@
                             <Border Grid.Column="2" Style="{StaticResource FolderListCard}" Padding="20,18" VerticalAlignment="Top">
                                 <DockPanel>
                                     <TextBlock DockPanel.Dock="Bottom" Text="All Victory-based runners support this page." Style="{StaticResource PanelNote}" Margin="0,12,0,0"/>
-                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ScrollViewer PreviewMouseWheel="SaveInnerScroll_PreviewMouseWheel" VerticalScrollBarVisibility="Auto">
                                         <StackPanel>
                                             <TextBlock Text="Selected save" Style="{StaticResource PanelNote}" Margin="0"/>
                                             <TextBlock x:Name="SaveSelectedText" Style="{StaticResource PanelTitle}" Text="{Binding SelectedItem.Name, ElementName=AutoSaveListBox, FallbackValue='Pick a save from the list', TargetNullValue='Pick a save from the list'}"
@@ -2787,10 +2793,10 @@
                                     <ColumnDefinition Width="14"/>
                                     <ColumnDefinition Width="5*"/>
                                 </Grid.ColumnDefinitions>
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ScrollViewer PreviewMouseWheel="SaveInnerScroll_PreviewMouseWheel" VerticalScrollBarVisibility="Auto">
                                     <StackPanel x:Name="SaveBackupSlotsPanel"/>
                                 </ScrollViewer>
-                                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                                <ScrollViewer PreviewMouseWheel="SaveInnerScroll_PreviewMouseWheel" Grid.Column="2" VerticalScrollBarVisibility="Auto">
                                     <StackPanel>
                                         <StackPanel x:Name="SaveSourcesPanel"/>
                                         <!-- Shared saves: the switch and its status, under Saves found -->
@@ -2812,7 +2818,7 @@
                         </Grid>
 
                         <!-- FOLDERS: one card per runner -->
-                        <ScrollViewer x:Name="SaveFoldersPanel" Grid.Row="1" Visibility="Collapsed" Style="{StaticResource PageScroller}" VerticalScrollBarVisibility="Auto" Padding="0,0,18,0"
+                        <ScrollViewer x:Name="SaveFoldersPanel" PreviewMouseWheel="SaveInnerScroll_PreviewMouseWheel" Grid.Row="1" Visibility="Collapsed" Style="{StaticResource PageScroller}" VerticalScrollBarVisibility="Auto" Padding="0,0,18,0"
                                       IsVisibleChanged="SaveFoldersPanel_IsVisibleChanged">
                             <Border Style="{StaticResource FolderListCard}" VerticalAlignment="Top">
                                 <StackPanel>
@@ -3119,9 +3125,57 @@
                                     <StackPanel x:Name="ModGroupPcFixes" Margin="0,0,0,14">
                                     <TextBlock Text="PC Specific and Fixes" FontSize="{StaticResource Type.Small}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Secondary}" Margin="2,0,0,6"/>
                                     <WrapPanel ItemWidth="280">
+                                    <RadioButton x:Name="ModPickAutoIndicators" GroupName="ModPicks" Style="{StaticResource ModPickCard}" Checked="ModPick_Checked">
+                                        <DockPanel>
+                                            <Border Tag="new:mod:autoindicators" DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
+                                            </Border>
+                                            <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Background="{StaticResource Mod.PcFixes}"><TextBlock Text="&#xE804;" Style="{StaticResource ModTileGlyph}"/></Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Auto Indicators" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Heading}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="GPS turn signals (VISE)" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="ModPickImmersiveLights" GroupName="ModPicks" Style="{StaticResource ModPickCard}" Checked="ModPick_Checked">
+                                        <DockPanel>
+                                            <Border Tag="new:mod:immersivelights" DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
+                                            </Border>
+                                            <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Background="{StaticResource Mod.PcFixes}"><TextBlock Text="&#xE706;" Style="{StaticResource ModTileGlyph}"/></Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Immersive Lights" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Heading}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="Idle brake lights (VISE)" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="ModPickRadioVolume" GroupName="ModPicks" Style="{StaticResource ModPickCard}" Checked="ModPick_Checked">
+                                        <DockPanel>
+                                            <Border Tag="new:mod:radiovolume" DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
+                                            </Border>
+                                            <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Background="{StaticResource Mod.PcFixes}"><TextBlock Text="&#xE767;" Style="{StaticResource ModTileGlyph}"/></Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Radio Volume" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Heading}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="Quick radio volume (VISE)" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="ModPickRealisticDamage" GroupName="ModPicks" Style="{StaticResource ModPickCard}" Checked="ModPick_Checked">
+                                        <DockPanel>
+                                            <Border Tag="new:mod:realisticdamage" DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
+                                            </Border>
+                                            <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Background="{StaticResource Mod.PcFixes}"><TextBlock Text="&#xE7BA;" Style="{StaticResource ModTileGlyph}"/></Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Realistic Damage" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Heading}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="Vehicle deformation (VISE)" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </RadioButton>
                                     <RadioButton x:Name="ModPickViceNet" GroupName="ModPicks" Style="{StaticResource ModPickCard}" Checked="ModPick_Checked">
                                         <DockPanel>
-                                            <Border DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <Border Tag="new:mod:vicenet" DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
                                             </Border>
                                             <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Background="{StaticResource Mod.PcFixes}"><TextBlock Text="&#xE8F2;" Style="{StaticResource ModTileGlyph}"/></Border>
@@ -3133,7 +3187,7 @@
                                     </RadioButton>
                                     <RadioButton x:Name="ModPickExtendedShops" GroupName="ModPicks" Style="{StaticResource ModPickCard}" Checked="ModPick_Checked">
                                         <DockPanel>
-                                            <Border DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <Border Tag="new:mod:extendedshops" DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
                                             </Border>
                                             <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Background="{StaticResource Mod.PcFixes}"><TextBlock Text="&#xE719;" Style="{StaticResource ModTileGlyph}"/></Border>
@@ -3285,7 +3339,7 @@
                                     <WrapPanel ItemWidth="280">
                                     <RadioButton x:Name="ModPickViceHustling" GroupName="ModPicks" Style="{StaticResource ModPickCard}" Checked="ModPick_Checked">
                                         <DockPanel>
-                                            <Border DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <Border Tag="new:mod:vicehustling" DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
                                             </Border>
                                             <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Background="{StaticResource Mod.PhoneApps}"><TextBlock Text="&#xE8C7;" Style="{StaticResource ModTileGlyph}"/></Border>
@@ -3297,13 +3351,25 @@
                                     </RadioButton>
                                     <RadioButton x:Name="ModPickMoreAppSlots" GroupName="ModPicks" Style="{StaticResource ModPickCard}" Checked="ModPick_Checked">
                                         <DockPanel>
-                                            <Border DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <Border Tag="new:mod:moreappslots" DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
                                             </Border>
                                             <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Background="{StaticResource Mod.PhoneApps}"><TextBlock Text="&#xE80A;" Style="{StaticResource ModTileGlyph}"/></Border>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock Text="VISE More Tiles" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Heading}" TextTrimming="CharacterEllipsis"/>
                                                 <TextBlock Text="More phone app slots" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="ModPickDiscordPhoneApp" GroupName="ModPicks" Style="{StaticResource ModPickCard}" Checked="ModPick_Checked">
+                                        <DockPanel>
+                                            <Border Tag="new:mod:discordphoneapp" DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
+                                            </Border>
+                                            <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Background="{StaticResource Mod.PhoneApps}"><TextBlock Text="&#xE8BD;" Style="{StaticResource ModTileGlyph}"/></Border>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Discord Phone App" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Heading}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="Discord on in-game phone" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
                                         </DockPanel>
                                     </RadioButton>
@@ -3392,7 +3458,7 @@
                                     <WrapPanel ItemWidth="280">
                                     <RadioButton x:Name="ModPickViEmotes" GroupName="ModPicks" Style="{StaticResource ModPickCard}" Checked="ModPick_Checked">
                                         <DockPanel>
-                                            <Border DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <Border Tag="new:mod:viemotes" DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
                                                 <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
                                             </Border>
                                             <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Background="{StaticResource Mod.Fun}"><TextBlock Text="&#xE76E;" Style="{StaticResource ModTileGlyph}"/></Border>
@@ -4028,6 +4094,142 @@
                                                 <TextBlock Text="About" Style="{StaticResource CardHeading}"/>
                                                 <TextBlock TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Text.Body}" LineHeight="21" MaxWidth="640" HorizontalAlignment="Left" Margin="0,8,0,0" Text="Sawgrass is an unofficial fan-made multiplayer platform. Its launcher lists servers: pick one and press Play, and it downloads and checks the files that server needs. Friends can join a server with its SG- code, and you can host your own on a Linux server. Install downloads SawgrassLauncher.exe and Launch opens it. You need your own copy of the game that already reaches free roam."/>
                                                 <TextBlock TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Status.Attention}" Margin="0,12,0,0" Text="Unofficial and early. The launcher updates itself."/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="ModDetailAutoIndicators" Visibility="Collapsed" Padding="24,22,24,22" BorderBrush="{DynamicResource Border.Divider}" BorderThickness="0">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" x:Name="AutoIndicatorsInstallButton" Style="{StaticResource CompactPrimaryButton}" Content="Install" Height="40" MinWidth="132" Margin="16,0,0,0" VerticalAlignment="Center" Click="AutoIndicatorsInstall_Click"/>
+                                                    <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Width="56" Height="56" CornerRadius="14" Margin="0,0,16,0" Background="{StaticResource Mod.PcFixes}"><TextBlock Text="&#xE804;" Style="{StaticResource ModTileGlyph}" FontSize="24"/></Border>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="Auto Indicators" Style="{StaticResource PanelTitle}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="Automatic GPS turn signals" Style="{StaticResource StatLabel}" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <Border Background="{DynamicResource Surface.Inset}" CornerRadius="12" Padding="16,14" Margin="0,18,0,0">
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Left" Text="&#xE7B8;" FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="13"
+                                                                   Foreground="{DynamicResource Text.Tertiary}" Margin="0,2,10,0" VerticalAlignment="Top"/>
+                                                        <TextBlock x:Name="AutoIndicatorsStatusText" Style="{StaticResource PanelStatus}" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"/>
+                                                    </DockPanel>
+                                                </Border>
+                                                <WrapPanel Margin="-6,10,0,0">
+                                                    <Button x:Name="AutoIndicatorsCheckButton" Style="{StaticResource CompactDockButton}" Tag="&#xE895;" Content="Check for updates" Margin="4,2,0,2" Click="AutoIndicatorsCheck_Click"/>
+                                                    <Button Style="{StaticResource CompactDockButton}" Tag="&#xE8A7;" Content="GitHub" ToolTip="https://github.com/LoronsoDev/gta6-vise-mods" Margin="4,2,0,2" Click="LoronsoGitHub_Click"/>
+                                                    <Button x:Name="AutoIndicatorsDeleteButton" Style="{StaticResource FolderRowDangerButton}" Tag="&#xE74D;" ToolTip="Remove Auto Indicators" Margin="4,2,0,2" Click="AutoIndicatorsDelete_Click"/>
+                                                </WrapPanel>
+                                                <Border Height="1" Background="{DynamicResource Border.Divider}" Margin="0,14,0,16"/>
+                                                <TextBlock Text="About" Style="{StaticResource CardHeading}"/>
+                                                <TextBlock Text="Auto Indicators reads your GPS route and automatically turns on the matching blinker a few seconds before each turn, exit, or fork, then turns it off after you pass through. Toggle on/off with Ctrl+Shift+I. Install extracts LoronsoDev-AutoIndicators-*.zip into each chosen runner's plugins folder." TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Text.Body}" LineHeight="21" MaxWidth="640" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                                <TextBlock Text="Auto Indicators is a VISE plugin (0.8.0+). Vise Mod must be installed in the runner first." TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="#FFD60A" FontWeight="SemiBold" LineHeight="21" MaxWidth="640" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                                <TextBlock Text="Works with: Vodka, Vodka-RDNA, Vodka Continued, Larpcity (Community), Larp More Better, Larp-AMD, MiniXS, Gimzzy, ReVIctory, Darner, VIctory - Bogdy, Tequila, Suspect" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Text.Body}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="ModDetailImmersiveLights" Visibility="Collapsed" Padding="24,22,24,22" BorderBrush="{DynamicResource Border.Divider}" BorderThickness="0">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" x:Name="ImmersiveLightsInstallButton" Style="{StaticResource CompactPrimaryButton}" Content="Install" Height="40" MinWidth="132" Margin="16,0,0,0" VerticalAlignment="Center" Click="ImmersiveLightsInstall_Click"/>
+                                                    <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Width="56" Height="56" CornerRadius="14" Margin="0,0,16,0" Background="{StaticResource Mod.PcFixes}"><TextBlock Text="&#xE706;" Style="{StaticResource ModTileGlyph}" FontSize="24"/></Border>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="Immersive Lights" Style="{StaticResource PanelTitle}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="Realistic stopped brake lights" Style="{StaticResource StatLabel}" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <Border Background="{DynamicResource Surface.Inset}" CornerRadius="12" Padding="16,14" Margin="0,18,0,0">
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Left" Text="&#xE7B8;" FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="13"
+                                                                   Foreground="{DynamicResource Text.Tertiary}" Margin="0,2,10,0" VerticalAlignment="Top"/>
+                                                        <TextBlock x:Name="ImmersiveLightsStatusText" Style="{StaticResource PanelStatus}" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"/>
+                                                    </DockPanel>
+                                                </Border>
+                                                <WrapPanel Margin="-6,10,0,0">
+                                                    <Button x:Name="ImmersiveLightsCheckButton" Style="{StaticResource CompactDockButton}" Tag="&#xE895;" Content="Check for updates" Margin="4,2,0,2" Click="ImmersiveLightsCheck_Click"/>
+                                                    <Button Style="{StaticResource CompactDockButton}" Tag="&#xE8A7;" Content="GitHub" ToolTip="https://github.com/LoronsoDev/gta6-vise-mods" Margin="4,2,0,2" Click="LoronsoGitHub_Click"/>
+                                                    <Button x:Name="ImmersiveLightsDeleteButton" Style="{StaticResource FolderRowDangerButton}" Tag="&#xE74D;" ToolTip="Remove Immersive Lights" Margin="4,2,0,2" Click="ImmersiveLightsDelete_Click"/>
+                                                </WrapPanel>
+                                                <Border Height="1" Background="{DynamicResource Border.Divider}" Margin="0,14,0,16"/>
+                                                <TextBlock Text="About" Style="{StaticResource CardHeading}"/>
+                                                <TextBlock Text="Immersive Lights keeps your car's brake lights on while you are stopped with the engine running (just like holding the brake at a red light), returning control to the game as soon as you drive off. Toggle on/off with Ctrl+Shift+L. Install extracts LoronsoDev-ImmersiveLights-*.zip into each chosen runner's plugins folder." TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Text.Body}" LineHeight="21" MaxWidth="640" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                                <TextBlock Text="Immersive Lights is a VISE plugin (0.8.0+). Vise Mod must be installed in the runner first." TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="#FFD60A" FontWeight="SemiBold" LineHeight="21" MaxWidth="640" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                                <TextBlock Text="Works with: Vodka, Vodka-RDNA, Vodka Continued, Larpcity (Community), Larp More Better, Larp-AMD, MiniXS, Gimzzy, ReVIctory, Darner, VIctory - Bogdy, Tequila, Suspect" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Text.Body}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="ModDetailRadioVolume" Visibility="Collapsed" Padding="24,22,24,22" BorderBrush="{DynamicResource Border.Divider}" BorderThickness="0">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" x:Name="RadioVolumeInstallButton" Style="{StaticResource CompactPrimaryButton}" Content="Install" Height="40" MinWidth="132" Margin="16,0,0,0" VerticalAlignment="Center" Click="RadioVolumeInstall_Click"/>
+                                                    <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Width="56" Height="56" CornerRadius="14" Margin="0,0,16,0" Background="{StaticResource Mod.PcFixes}"><TextBlock Text="&#xE767;" Style="{StaticResource ModTileGlyph}" FontSize="24"/></Border>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="Radio Volume" Style="{StaticResource PanelTitle}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="Quick in-car radio volume slider" Style="{StaticResource StatLabel}" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <Border Background="{DynamicResource Surface.Inset}" CornerRadius="12" Padding="16,14" Margin="0,18,0,0">
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Left" Text="&#xE7B8;" FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="13"
+                                                                   Foreground="{DynamicResource Text.Tertiary}" Margin="0,2,10,0" VerticalAlignment="Top"/>
+                                                        <TextBlock x:Name="RadioVolumeStatusText" Style="{StaticResource PanelStatus}" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"/>
+                                                    </DockPanel>
+                                                </Border>
+                                                <WrapPanel Margin="-6,10,0,0">
+                                                    <Button x:Name="RadioVolumeCheckButton" Style="{StaticResource CompactDockButton}" Tag="&#xE895;" Content="Check for updates" Margin="4,2,0,2" Click="RadioVolumeCheck_Click"/>
+                                                    <Button Style="{StaticResource CompactDockButton}" Tag="&#xE8A7;" Content="GitHub" ToolTip="https://github.com/LoronsoDev/gta6-vise-mods" Margin="4,2,0,2" Click="LoronsoGitHub_Click"/>
+                                                    <Button x:Name="RadioVolumeDeleteButton" Style="{StaticResource FolderRowDangerButton}" Tag="&#xE74D;" ToolTip="Remove Radio Volume" Margin="4,2,0,2" Click="RadioVolumeDelete_Click"/>
+                                                </WrapPanel>
+                                                <Border Height="1" Background="{DynamicResource Border.Divider}" Margin="0,14,0,16"/>
+                                                <TextBlock Text="About" Style="{StaticResource CardHeading}"/>
+                                                <TextBlock Text="Radio Volume lets you adjust the car radio volume without opening a menu: hold Q + Up/Down on keyboard (or D-Pad Left + Y/B on controller) to move a matching slider right under the radio wheel. Install extracts LoronsoDev-RadioVolume-*.zip into each chosen runner's plugins\ and scripts\ folders." TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Text.Body}" LineHeight="21" MaxWidth="640" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                                <TextBlock Text="Radio Volume is a VISE plugin (0.8.0+). Vise Mod must be installed in the runner first." TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="#FFD60A" FontWeight="SemiBold" LineHeight="21" MaxWidth="640" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                                <TextBlock Text="Works with: Vodka, Vodka-RDNA, Vodka Continued, Larpcity (Community), Larp More Better, Larp-AMD, MiniXS, Gimzzy, ReVIctory, Darner, VIctory - Bogdy, Tequila, Suspect" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Text.Body}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="ModDetailRealisticDamage" Visibility="Collapsed" Padding="24,22,24,22" BorderBrush="{DynamicResource Border.Divider}" BorderThickness="0">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" x:Name="RealisticDamageInstallButton" Style="{StaticResource CompactPrimaryButton}" Content="Install" Height="40" MinWidth="132" Margin="16,0,0,0" VerticalAlignment="Center" Click="RealisticDamageInstall_Click"/>
+                                                    <Border DockPanel.Dock="Left" Style="{StaticResource ModTile}" Width="56" Height="56" CornerRadius="14" Margin="0,0,16,0" Background="{StaticResource Mod.PcFixes}"><TextBlock Text="&#xE7BA;" Style="{StaticResource ModTileGlyph}" FontSize="24"/></Border>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="Realistic Damage" Style="{StaticResource PanelTitle}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="Realistic vehicle deformation &amp; engine wear" Style="{StaticResource StatLabel}" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <Border Background="{DynamicResource Surface.Inset}" CornerRadius="12" Padding="16,14" Margin="0,18,0,0">
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Left" Text="&#xE7B8;" FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="13"
+                                                                   Foreground="{DynamicResource Text.Tertiary}" Margin="0,2,10,0" VerticalAlignment="Top"/>
+                                                        <TextBlock x:Name="RealisticDamageStatusText" Style="{StaticResource PanelStatus}" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"/>
+                                                    </DockPanel>
+                                                </Border>
+                                                <WrapPanel Margin="-6,10,0,0">
+                                                    <Button x:Name="RealisticDamageCheckButton" Style="{StaticResource CompactDockButton}" Tag="&#xE895;" Content="Check for updates" Margin="4,2,0,2" Click="RealisticDamageCheck_Click"/>
+                                                    <Button Style="{StaticResource CompactDockButton}" Tag="&#xE8A7;" Content="GitHub" ToolTip="https://github.com/LoronsoDev/gta6-vise-mods" Margin="4,2,0,2" Click="LoronsoGitHub_Click"/>
+                                                    <Button x:Name="RealisticDamageDeleteButton" Style="{StaticResource FolderRowDangerButton}" Tag="&#xE74D;" ToolTip="Remove Realistic Damage" Margin="4,2,0,2" Click="RealisticDamageDelete_Click"/>
+                                                </WrapPanel>
+                                                <Border Height="1" Background="{DynamicResource Border.Divider}" Margin="0,14,0,16"/>
+                                                <TextBlock Text="About" Style="{StaticResource CardHeading}"/>
+                                                <TextBlock Text="Realistic Damage makes cars crumple about 2x more (other cars 3x), lets bumpers, doors, bonnets, and wheels break off, and causes damaged engines to progressively fail until they die (no fire, won't restart until repaired). Toggle on/off with Ctrl+Shift+D. Install extracts LoronsoDev-RealisticDamage-*.zip into each chosen runner's plugins folder." TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Text.Body}" LineHeight="21" MaxWidth="640" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                                <TextBlock Text="Realistic Damage is a VISE plugin (0.8.0+). Vise Mod must be installed in the runner first." TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="#FFD60A" FontWeight="SemiBold" LineHeight="21" MaxWidth="640" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                                <TextBlock Text="Works with: Vodka, Vodka-RDNA, Vodka Continued, Larpcity (Community), Larp More Better, Larp-AMD, MiniXS, Gimzzy, ReVIctory, Darner, VIctory - Bogdy, Tequila, Suspect" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Text.Body}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border x:Name="ModDetailDiscordPhoneApp" Visibility="Collapsed" Padding="24,22,24,22" BorderBrush="{DynamicResource Border.Divider}" BorderThickness="0">
+                                            <StackPanel>
+                                                <TextBlock Text="Discord Phone App" FontSize="{StaticResource Type.Title}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Heading}"/>
+                                                <TextBlock Text="by CodeChrisB" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" Margin="0,2,0,0"/>
+                                                <TextBlock x:Name="DiscordPhoneStatusText" Text="Not installed" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Muted}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                                                <Border Background="{DynamicResource Badge.AttentionSurface}" CornerRadius="6" Padding="10,6" Margin="0,10,0,0">
+                                                    <TextBlock Text="Requires VISE and Microsoft Edge WebView2 Runtime (built into Windows 11)." FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Status.WarningVivid}" TextWrapping="Wrap"/>
+                                                </Border>
+                                                <WrapPanel Margin="0,14,0,0">
+                                                    <Button x:Name="DiscordPhoneInstallButton" Content="Install" Style="{StaticResource PatriotBlueButton}" Padding="16,7,16,7" Margin="0,0,8,8" Click="DiscordPhoneInstall_Click"/>
+                                                    <Button x:Name="DiscordPhoneCheckButton" Content="Check for updates" Style="{StaticResource SecondaryButton}" Padding="14,7,14,7" Margin="0,0,8,8" Click="DiscordPhoneCheck_Click"/>
+                                                    <Button Content="GitHub" Style="{StaticResource SecondaryButton}" Padding="14,7,14,7" Margin="0,0,8,8" Click="DiscordPhoneGitHub_Click"/>
+                                                    <Button x:Name="DiscordPhoneDeleteButton" Content="Delete" Style="{StaticResource SecondaryButton}" Padding="14,7,14,7" Margin="0,0,8,8" IsEnabled="False" Click="DiscordPhoneDelete_Click"/>
+                                                </WrapPanel>
+                                                <TextBlock x:Name="DiscordPhoneLogText" Text="" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                                <TextBlock Text="About" FontSize="{StaticResource Type.BodyStrong}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Heading}" Margin="0,16,0,4"/>
+                                                <TextBlock Text="Adds Discord as an app on the in-game phone in GTA 6. Chat, join voice calls, share your gameplay with sound, use gameplay or the phone camera as a webcam, and upload photos from the camera roll. Hold Y to put the phone away while staying in a call. Works alongside Real Web Browser with a separate login. Never share your phone_discord_data folder." FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource Text.Body}" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Works with: Vodka, Vodka-RDNA, Vodka Continued, Darner, Tequila, Suspect, Larp More Better, and other VISE-capable runners." FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Muted}" Margin="0,10,0,0" TextWrapping="Wrap"/>
                                             </StackPanel>
                                         </Border>
                                         <Border x:Name="ModDetailViEmotes" Visibility="Collapsed" Padding="24,22,24,22" BorderBrush="{DynamicResource Border.Divider}" BorderThickness="0">

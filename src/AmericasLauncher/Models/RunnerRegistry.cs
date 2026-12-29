@@ -202,11 +202,10 @@ internal sealed class RunnerRegistry
         }
     }
 
-    // Darner and MiniXS have setup dialogs. The other dedicated downloads
-    // launch from their own cards and have no Home setup to save.
+    // Darner, MiniXS and Tequila can be saved in Home Quick Play.
     public IEnumerable<RunnerCard> QuickPlayCards => SetupCardsInDisplayOrder().Where(card =>
         !card.IsCustom && (!card.Definition.Offers(DedicatedRelease)
-            || card.Definition.Id is RunnerIds.Darner or RunnerIds.MiniXs));
+            || card.Definition.Id is RunnerIds.Darner or RunnerIds.MiniXs or RunnerIds.Tequila));
 
     public IEnumerable<RunnerCard> SteamCards(IEnumerable<string> addedCustomIds) =>
         SetupCardsInDisplayOrder().Where(card => !card.IsCustom
