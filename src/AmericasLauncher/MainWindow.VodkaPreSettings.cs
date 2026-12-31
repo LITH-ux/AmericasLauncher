@@ -29,8 +29,12 @@ public partial class MainWindow
 
     private void ShowVodkaPreSettings(RunnerProfile profile)
     {
+        var isVodkaContinued = profile.Definition.Id == RunnerIds.VodkaContinued;
         var win = NewDialog("Use Pre-Settings - " + profile.DisplayName, 500, 250);
-        var status = Txt("Choose your graphics card. The runtime files, launch options and game settings are set for it.",
+        var status = Txt(
+            isVodkaContinued
+                ? "Choose your graphics card. Only the required runtime files will be downloaded (no game settings or NVIDIA profile changes)."
+                : "Choose your graphics card. The runtime files, launch options and game settings are set for it.",
             13, "Text.Body");
         status.TextWrapping = TextWrapping.Wrap;
         var amd = new Button
@@ -92,6 +96,15 @@ public partial class MainWindow
                     status.Text = "The runtime download did not finish. Nothing else was changed. Check the log, then try again.";
                     return;
                 }
+            }
+
+            // For Vodka Continued, Pre-Settings only downloads runtimes — never modifies game settings, launch options, or NVIDIA profile.
+            if (profile.Definition.Id == RunnerIds.VodkaContinued)
+            {
+                status.Text = missing.Length > 0
+                    ? "Runtimes downloaded. Game settings were left untouched."
+                    : "All required runtimes are already installed. Game settings were left untouched.";
+                return;
             }
 
             // 2. Launch options: the Vodka toggles, Ultimate Edition and Skip intro.

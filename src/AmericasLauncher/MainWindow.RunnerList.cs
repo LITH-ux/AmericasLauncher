@@ -454,12 +454,10 @@ public partial class MainWindow
         public object ConvertBack(object value, Type t, object p, System.Globalization.CultureInfo c) => System.Windows.Data.Binding.DoNothing;
     }
 
-    private static string? DarnerSettingsIniPath()
+    private string? DarnerSettingsIniPath()
     {
-        static string? Env(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : null;
-        var data = Env("DARNER_DATA_DIR")
-            ?? Path.Combine(Env("DARNER_HOME") ?? Env("VICTORY_HOME")
-                ?? Path.Combine(Env("LOCALAPPDATA") ?? "", "darner"), "data");
+        var data = DarnerFolders.Read(DarnerInstallFolder).Data
+            ?? Path.Combine(DarnerFolders.DefaultHome, "data");
         var preferred = Path.Combine(data, "7952987A", "settings.ini");
         if (File.Exists(preferred)) return preferred;
         if (!Directory.Exists(data)) return preferred;
@@ -474,107 +472,239 @@ public partial class MainWindow
 
     private void DarnerGameSettings_Click(object sender, RoutedEventArgs e)
     {
-        var path = DarnerSettingsIniPath();
-        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+        var iniPath = DarnerSettingsIniPath();
+        var hasIni = !string.IsNullOrEmpty(iniPath) && File.Exists(iniPath);
+        var f1Path = NvSettingsPath();
+        var hasF1 = File.Exists(f1Path);
+
+        if (!hasIni && !hasF1)
         {
             LocBox.Show(
-                "Darner has not created its settings.ini file yet. Start the game once (Launch Game), then open Game Settings again.",
-                BuiltInRunners.Darner.Title + " - Game Settings", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-        var text = File.ReadAllText(path);
-        var rows = CnfIni.Rows(text).Where(r => r.Setting != null)
-            .GroupBy(r => (r.Section, r.Key)).Select(g => g.Last()).ToList();
-        if (rows.Count == 0)
-        {
-            LocBox.Show(
-                "No recognized settings were found in settings.ini.",
+                "Darner has not created its settings files yet. Start the game once (Launch Game), then open Game Settings again.",
                 BuiltInRunners.Darner.Title + " - Game Settings", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var ready = false;
-        var stack = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
-        stack.Children.Add(Txt("Graphics (settings.ini)", 13, "Text.Heading"));
-        stack.Children.Add(Txt("Changes are saved at once. The game reads most of them while it runs.", 12, "Text.Secondary"));
-        stack.Children.Add(Txt(path, 11, "Text.Muted"));
+        var iniSavers = new List<Action>();
+        var f1Pending = new Dictionary<string, string>(StringComparer.Ordinal);
+        var f1Savers = new List<Action>();
+        var sections = new List<SettingsSectionTab>();
 
-        string? heading = null;
-        foreach (var row in rows.OrderBy(r => r.Section == "picture" ? 0 : r.Section == "layer" ? 1 : 2))
+        if (hasIni)
         {
-            if (heading != row.Section)
+            var text = File.ReadAllText(iniPath!);
+            var rows = CnfIni.Rows(text).Where(r => r.Setting != null)
+                .GroupBy(r => (r.Section, r.Key)).Select(g => g.Last()).ToList();
+
+            foreach (var grp in rows.GroupBy(r => r.Section).OrderBy(g => g.Key == "picture" ? 0 : g.Key == "layer" ? 1 : 2))
             {
-                heading = row.Section;
-                var label = row.Section switch
+                var tabRows = new List<SettingsControlRow>();
+                foreach (var row in grp)
                 {
-                    "picture" => "Picture",
-                    "layer" => "Layer",
-                    "untested" => "Untested (read by the title, their effect here is not known)",
-                    _ => row.Section
-                };
-                var sectionHeading = Txt(label, 13, "Text.Heading");
-                sectionHeading.Margin = new Thickness(0, 14, 0, 6);
-                stack.Children.Add(sectionHeading);
+                    var setting = row.Setting!;
+                    var (section, key, stored) = (row.Section, row.Key, row.Value);
+                    if (setting.FreeForm)
+                    {
+                        var field = new TextBox
+                        {
+                            Style = (Style)FindResource("ModernTextBox"),
+                            Width = 225,
+                            Height = 32,
+                            Padding = new Thickness(10, 4, 10, 4),
+                            VerticalContentAlignment = VerticalAlignment.Center,
+                            Text = stored,
+                            ToolTip = setting.Hint,
+                        };
+                        iniSavers.Add(() =>
+                        {
+                            var value = field.Text.Trim();
+                            if (value.Length == 0) value = "default";
+                            if (!string.Equals(value, stored, StringComparison.Ordinal))
+                            {
+                                CnfIni.Save(iniPath!, section, key, value, stored);
+                                stored = value;
+                            }
+                        });
+                        tabRows.Add(BuildIniSettingRow(setting.Label, setting.Hint, field, key));
+                    }
+                    else
+                    {
+                        var box = new ComboBox
+                        {
+                            Style = (Style)FindResource("ModernComboBox"),
+                            Width = 225,
+                            Height = 32,
+                            Padding = new Thickness(10, 4, 10, 4),
+                            ToolTip = setting.Hint,
+                        };
+                        foreach (var (value, label) in setting.Values)
+                            box.Items.Add(new ComboBoxItem { Content = label, Tag = value });
+                        ComboBoxItem? match = box.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == stored);
+                        if (match == null)
+                        {
+                            match = new ComboBoxItem { Content = stored, Tag = stored };
+                            box.Items.Add(match);
+                        }
+                        box.SelectedItem = match;
+                        iniSavers.Add(() =>
+                        {
+                            if (box.SelectedItem is ComboBoxItem { Tag: string value } && !string.Equals(value, stored, StringComparison.Ordinal))
+                            {
+                                CnfIni.Save(iniPath!, section, key, value, stored);
+                                stored = value;
+                            }
+                        });
+                        tabRows.Add(BuildIniSettingRow(setting.Label, setting.Hint, box, key));
+                    }
+                }
+
+                if (tabRows.Count > 0)
+                {
+                    var (id, title, subtitle, icon) = grp.Key switch
+                    {
+                        "picture" => ("picture", "Picture", "Display, upscaling and visual options from settings.ini.", "\uE790"),
+                        "layer" => ("layer", "Layer", "Rendering layer options from settings.ini.", "\uE7B8"),
+                        "untested" => ("untested", "Untested", "Experimental engine flags read by the title from settings.ini.", "\uE90F"),
+                        _ => (grp.Key, FormatSettingChoice(grp.Key), $"Section [{grp.Key}] from settings.ini.", "\uE713"),
+                    };
+                    sections.Add(new SettingsSectionTab(id, title, subtitle, icon, tabRows));
+                }
             }
-            var setting = row.Setting!;
-            var (section, key, stored) = (row.Section, row.Key, row.Value);
-            bool Save(string value)
+        }
+
+        if (hasF1)
+        {
+            var f1Values = NvReadSettings();
+            foreach (var grp in NvOtherSettings.All.GroupBy(d => d.Group))
+            {
+                var tabRows = new List<SettingsControlRow>();
+                foreach (var def in grp)
+                {
+                    var current = f1Values.TryGetValue(def.Key, out var v) ? v : def.Default;
+                    if (def.IsText)
+                    {
+                        var field = new TextBox
+                        {
+                            Style = (Style)FindResource("ModernTextBox"),
+                            Width = 225,
+                            Height = 32,
+                            Padding = new Thickness(10, 4, 10, 4),
+                            VerticalContentAlignment = VerticalAlignment.Center,
+                            Text = current,
+                            ToolTip = def.Hint,
+                        };
+                        f1Savers.Add(() => f1Pending[def.Key] = field.Text.Trim());
+                        tabRows.Add(BuildIniSettingRow(def.Label, def.Hint, field, def.Key));
+                    }
+                    else
+                    {
+                        var box = new ComboBox
+                        {
+                            Style = (Style)FindResource("ModernComboBox"),
+                            Width = 225,
+                            Height = 32,
+                            Padding = new Thickness(10, 4, 10, 4),
+                            ToolTip = def.Hint,
+                        };
+                        ComboBoxItem? match = null;
+                        foreach (var (val, lbl) in def.Values)
+                        {
+                            var item = new ComboBoxItem { Content = lbl, Tag = val };
+                            box.Items.Add(item);
+                            if (match == null && string.Equals(val, current, StringComparison.Ordinal))
+                                match = item;
+                        }
+                        if (match == null && def.Values.Length > 0)
+                        {
+                            var extra = new ComboBoxItem { Content = current, Tag = current };
+                            box.Items.Add(extra);
+                            match = extra;
+                        }
+                        box.SelectedItem = match;
+                        f1Savers.Add(() =>
+                        {
+                            if (box.SelectedItem is ComboBoxItem { Tag: string val })
+                                f1Pending[def.Key] = val;
+                        });
+                        tabRows.Add(BuildIniSettingRow(def.Label, def.Hint, box, def.Key));
+                    }
+                }
+
+                var (id, icon) = grp.Key switch
+                {
+                    "Controls and display" => ("f1-controls", "\uE7FC"),
+                    "Screen effects" => ("f1-effects", "\uE706"),
+                    "Frame generation" => ("f1-fg", "\uE768"),
+                    "Picture" => ("f1-picture", "\uE7EB"),
+                    "Performance (advanced)" => ("f1-perf", "\uE9D9"),
+                    "Memory" => ("f1-memory", "\uE964"),
+                    "Tools" => ("f1-tools", "\uE90F"),
+                    _ => ("f1-" + grp.Key.ToLowerInvariant().Replace(' ', '-'), "\uE713"),
+                };
+                sections.Add(new SettingsSectionTab(id, grp.Key, "F1 menu setting saved to darner-settings.txt. Applies on next launch.", icon, tabRows));
+            }
+        }
+
+        if (sections.Count == 0)
+        {
+            LocBox.Show(
+                "No recognized settings were found in Darner's settings files.",
+                BuiltInRunners.Darner.Title + " - Game Settings", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var subtitlePath = hasIni && hasF1 ? $"{iniPath}  •  {f1Path}" : (hasIni ? iniPath! : f1Path);
+        var win = ShowSidebarSettingsDialog(
+            BuiltInRunners.Darner.Title + " - Game Settings",
+            subtitlePath,
+            "Changes are written only when you click Save. Applies on the next launch.",
+            sections,
+            onSave: status =>
             {
                 try
                 {
-                    CnfIni.Save(path, section, key, value, stored);
-                    stored = value;
-                    return true;
+                    foreach (var save in iniSavers) save();
+                    if (hasF1 && f1Savers.Count > 0)
+                    {
+                        foreach (var save in f1Savers) save();
+                        var lines = File.ReadAllLines(f1Path).ToList();
+                        foreach (var (key, val) in f1Pending)
+                        {
+                            var idx = lines.FindLastIndex(l =>
+                            {
+                                var eq = l.IndexOf('=');
+                                return eq > 0 && string.Equals(l[..eq].Trim(), key, StringComparison.Ordinal);
+                            });
+                            if (val.Length == 0)
+                            {
+                                if (idx >= 0) lines.RemoveAt(idx);
+                            }
+                            else if (idx >= 0)
+                                lines[idx] = $"{key}={val}";
+                            else
+                                lines.Add($"{key}={val}");
+                        }
+                        File.WriteAllLines(f1Path, lines);
+                        _nvFileStamp = NvSettingsStamp();
+                    }
+                    status.Text = "Saved!";
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
                 {
                     DarnerLog($"Game settings: {ex.Message}");
-                    return false;
+                    status.Text = "Save failed: " + ex.Message;
                 }
-            }
-            var cell = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
-            cell.Children.Add(Txt(setting.Label, 13, "Text.Body"));
-            if (setting.FreeForm)
+            },
+            onOpenFile: status =>
             {
-                var line = new DockPanel { Margin = new Thickness(0, 4, 0, 10), ToolTip = setting.Hint };
-                var apply = new Button { Content = "Apply", Style = (Style)FindResource("SecondaryButton"), Margin = new Thickness(6, 0, 0, 0) };
-                DockPanel.SetDock(apply, Dock.Right);
-                var field = new TextBox { Text = stored, VerticalContentAlignment = VerticalAlignment.Center };
-                apply.Click += (_, _) =>
+                var target = hasIni ? iniPath! : f1Path;
+                if (!File.Exists(target))
                 {
-                    var value = field.Text.Trim();
-                    if (value.Length == 0) value = "default";
-                    if (value != stored && !Save(value)) field.Text = stored;
-                };
-                line.Children.Add(apply);
-                line.Children.Add(field);
-                cell.Children.Add(line);
-                stack.Children.Add(cell);
-                continue;
-            }
-            var box = new ComboBox { Style = (Style)FindResource("ModernComboBox"), Margin = new Thickness(0, 4, 0, 10), ToolTip = setting.Hint };
-            foreach (var (value, label) in setting.Values) box.Items.Add(new ComboBoxItem { Content = label, Tag = value });
-            ComboBoxItem Item(string value) => box.Items.Cast<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == value)
-                ?? (ComboBoxItem)box.Items[box.Items.Add(new ComboBoxItem { Content = value, Tag = value })]!;
-            box.SelectedItem = Item(stored);
-            box.SelectionChanged += (_, _) =>
-            {
-                if (!ready || box.SelectedItem is not ComboBoxItem { Tag: string value } || value == stored) return;
-                if (!Save(value)) box.SelectedItem = Item(stored);
-            };
-            cell.Children.Add(box);
-            stack.Children.Add(cell);
-        }
-
-        var win = NewDialog(BuiltInRunners.Darner.Title + " - Game Settings", 580, 640);
-        var close = new Button
-        {
-            Content = "Close", Style = (Style)FindResource("SecondaryButton"),
-            Padding = new Thickness(18, 8, 18, 8), IsDefault = true, IsCancel = true
-        };
-        close.Click += (_, _) => win.Close();
-        win.Content = DialogLayout(new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, close);
-        win.Loaded += (_, _) => { ready = true; close.Focus(); };
+                    status.Text = "Settings file not found.";
+                    return;
+                }
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target) { UseShellExecute = true });
+            });
         win.ShowDialog();
     }
 

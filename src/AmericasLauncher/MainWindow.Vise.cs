@@ -41,13 +41,21 @@ public partial class MainWindow
             new(BuiltInRunners.CnfAmd, ViseJoin(CnfAmdFolder, "bin", "larp.exe")),
             new(BuiltInRunners.MiniXs, string.IsNullOrWhiteSpace(MiniXsService.Exe) ? null : MiniXsService.Exe),
             new(BuiltInRunners.CnfGimzzy, ViseJoin(CnfGimzzyFolder, "bin", "larp.exe")),
-            new(BuiltInRunners.Darner, ViseJoin(DarnerInstallFolder, "darner.exe")),
+            new(BuiltInRunners.Darner, DarnerViseExePath()),
             new(BuiltInRunners.ReVictory, ViseJoin(ReVictoryInstallFolder, "victory.exe")),
             new(BuiltInRunners.Bogdy, BogdyPackage.ExePath),
             new(BuiltInRunners.Tequila, TequilaService.EngineExe),
             new(BuiltInRunners.WingVIn, WingVInService.ExePath),
             new(BuiltInRunners.Suspect, SuspectPackage.ExePathFor(SuspectIsNative)),
         ];
+    }
+
+    /// <summary>Darner v2026.12.26.01+ loads VISE from <c>native\</c>; fall back to the root exe if <c>native\darner.exe</c> doesn't exist yet.</summary>
+    private string? DarnerViseExePath()
+    {
+        var nativeExe = ViseJoin(DarnerInstallFolder, "native", "darner.exe");
+        if (nativeExe != null && File.Exists(nativeExe)) return nativeExe;
+        return ViseJoin(DarnerInstallFolder, "darner.exe");
     }
 
     /// <summary>A runner is installed when its game exe is there. The folder is the one that holds the exe.</summary>

@@ -207,8 +207,15 @@ public partial class MainWindow
             }
             _config.JfPcInstalledTag = release.Tag;
             _configService.Save(_config);
+            var darnerNote = chosen.Runner.Id == RunnerIds.Darner
+                ? "\n\nDarner setup notes:\n" +
+                  "• The mod automatically turns off Darner's built-in keyboard and mouse (TrueKeys).\n" +
+                  "• MenuKey = F5 was set automatically in mods\\native-input\\native-input.ini so it does not conflict with Darner's F2 FPS overlay.\n" +
+                  "• Leave Aiming and Interact on Hold in Settings > Controls > Accessibility."
+                : "";
             LocBox.Show(
                 $"JF PC Native Controls {release.Tag} is installed.\n\n" + string.Join("\n", lines) +
+                darnerNote +
                 "\n\nDo not run it together with another keyboard and mouse mod.",
                 "JF PC Native Controls", MessageBoxButton.OK, MessageBoxImage.Information);
         }

@@ -5,9 +5,10 @@ namespace AmericasLauncher.Services;
 
 public static class DiscordRpcService
 {
-    private const string AppId = "1579582139551326421";
-    private const string LargeImageKey = "logo";
+    private const string AppId = "1588061212980281500";
+    private const string LargeImageKey = "americas-launcher-logo-1024";
     private const string LargeImageText = "Americas Launcher";
+    private const string DiscordInviteUrl = "https://discord.gg/NSMRVUbHmJ";
 
     private static DiscordRpcClient? _client;
     private static readonly object _gate = new();
@@ -111,6 +112,10 @@ public static class DiscordRpcService
                 LargeImageKey = LargeImageKey,
                 LargeImageText = LargeImageText
             },
+            Buttons =
+            [
+                new DiscordRPC.Button { Label = "Join Discord", Url = DiscordInviteUrl }
+            ],
             Timestamps = _timestamps
         };
 

@@ -91,10 +91,25 @@ public partial class MainWindow
             title, MessageBoxButton.OK, leftover == null ? MessageBoxImage.Information : MessageBoxImage.Warning);
     }
 
-    // The data, cache and mods variables follow the folder by themselves. Paths the player typed are rewritten.
+    // The data, cache, mods, native and VISE variables follow the new folder, and any paths the player typed are rewritten.
     private void UseVodkaContinuedFolder(string source, string target)
     {
         var standard = target.Equals(RunnerService.DefaultVodkaContinuedRoot, StringComparison.OrdinalIgnoreCase);
+
+        // Rewrite any old absolute path stored inside Vodka Continued's or VISE's own config/INI files.
+        foreach (var rel in new[] { "vise.ini", "bindings.ini", "config.toml", "launcher.json", Path.Combine("data", "7952987A", "settings.ini") })
+        {
+            var cfgFile = Path.Combine(target, rel);
+            if (!File.Exists(cfgFile)) continue;
+            try
+            {
+                var text = File.ReadAllText(cfgFile);
+                var moved = FolderRelocation.RewriteAll(text, source, target);
+                if (moved != text) File.WriteAllText(cfgFile, moved);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+
         var previous = _config.VodkaContinuedDir;
         _config.VodkaContinuedDir = RunnerService.VodkaContinuedDir = standard ? "" : target;
         try { _configService.SaveOrThrow(_config); }
@@ -104,6 +119,47 @@ public partial class MainWindow
             throw;
         }
         RelocateLaunchOptions(RunnerIds.VodkaContinued, source, target, @"%LOCALAPPDATA%\vodka-continued");
+
+        // Ensure core path env vars (cache, data, mods, native root, and VISE) explicitly follow the moved folder
+        // without overriding Shared Saves if LARP_DATA_DIR points elsewhere.
+        var existing = _launchStore.Get(RunnerIds.VodkaContinued) ?? new RunnerLaunchOptions();
+        var env = new Dictionary<string, string>(existing.Env, StringComparer.OrdinalIgnoreCase);
+        var hasVise = File.Exists(Path.Combine(target, "vise_core.dll"));
+        var sourceData = Path.Combine(source, "data");
+        if (!standard)
+        {
+            env["LARP_CACHE_DIR"] = Path.Combine(target, "cache");
+            env["LARP_MODS_DIR"] = Path.Combine(target, "mods");
+            env["VODKA_NATIVE_ROOT"] = Path.Combine(target, "cache", "native");
+            if (!env.TryGetValue("LARP_DATA_DIR", out var curData)
+                || string.IsNullOrWhiteSpace(curData)
+                || curData.StartsWith(sourceData, StringComparison.OrdinalIgnoreCase))
+            {
+                env["LARP_DATA_DIR"] = Path.Combine(target, "data");
+            }
+            if (hasVise)
+            {
+                env["VISE_HOME"] = target;
+                env["VISE_MODS_DIR"] = Path.Combine(target, "mods");
+                env["VISE_PLUGINS_DIR"] = Path.Combine(target, "plugins");
+            }
+        }
+        else
+        {
+            // Back at the default folder: remove auto-pinned custom paths that pointed to the old moved folder.
+            foreach (var key in new[] { "LARP_CACHE_DIR", "LARP_MODS_DIR", "VODKA_NATIVE_ROOT", "VISE_HOME", "VISE_MODS_DIR", "VISE_PLUGINS_DIR" })
+            {
+                if (env.TryGetValue(key, out var val) && val.StartsWith(target, StringComparison.OrdinalIgnoreCase))
+                    env.Remove(key);
+            }
+        }
+        _launchStore.Set(RunnerIds.VodkaContinued, new RunnerLaunchOptions
+        {
+            Env = env,
+            ExtraArgs = existing.ExtraArgs,
+        });
+        if (_launchStore.Save() is { } problem) _runnerLogs.Get(RunnerIds.VodkaContinued).Write("[!!] " + problem);
+        LoadLaunchOptionsEditor();
     }
 
     private void UseLmbFolder(string source, string target)

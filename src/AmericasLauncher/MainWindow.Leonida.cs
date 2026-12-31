@@ -14,42 +14,40 @@ using AmericasLauncher.Services;
 namespace AmericasLauncher;
 
 /// <summary>
-/// Mods page: Leonida Exchange. Install (per runner, from a menu), Update (installed runners to the newest release),
-/// Delete (icon only, removes what the launcher installed). The runner list is the runners the installer accepts.
+/// Mods page: Leonida Exchange. Works like other VISE mods: Install opens a dialog listing installed
+/// VISE-capable runners (with VISE required notice), Update brings installed copies to the newest release,
+/// Delete (icon only) removes only the files the launcher installed and restores replaced files.
 /// </summary>
 public partial class MainWindow
 {
     private readonly LeonidaService _leonida = new(new LeonidaManifestStore(ModInstallRecords.Root));
 
-    private static readonly BuiltInRunner[] LeonidaRunners =
+    private static readonly BuiltInRunner[] LeonidaCompatibilityRunners =
     [
-        BuiltInRunners.Vodka, BuiltInRunners.VodkaRdna, BuiltInRunners.Bogdy,
-        BuiltInRunners.VodkaContinued,
-        BuiltInRunners.CnfCommunity, BuiltInRunners.Lmb, BuiltInRunners.CnfAmd
+        BuiltInRunners.Vodka, BuiltInRunners.VodkaRdna, BuiltInRunners.VodkaContinued,
+        BuiltInRunners.CnfCommunity, BuiltInRunners.Lmb, BuiltInRunners.CnfAmd,
+        BuiltInRunners.MiniXs, BuiltInRunners.CnfGimzzy, BuiltInRunners.ReVictory,
+        BuiltInRunners.Darner, BuiltInRunners.Bogdy, BuiltInRunners.Tequila, BuiltInRunners.Suspect,
     ];
 
-    // The card lists every supported runner. The menu narrows that list to
-    // executables found on this machine, so it can be empty on a fresh install.
     public static string LeonidaCompatibility =>
-        "Works with: " + string.Join(", ", LeonidaRunners.Select(runner => runner.Title));
+        "Works with: " + string.Join(", ", LeonidaCompatibilityRunners.Select(runner => runner.Title));
+
+    private List<ViseTarget> LeonidaUsableRunners() =>
+        ViseTargets().Where(ViseRunnerInstalled).ToList();
 
     private List<LeonidaManifest> InstalledLeonidaManifests() =>
-        LeonidaRunners.Select(runner => _leonida.LoadManifest(runner.Id)).OfType<LeonidaManifest>().ToList();
+        ViseTargets()
+            .Select(target => _leonida.LoadManifest(target.Runner.Id))
+            .OfType<LeonidaManifest>()
+            .ToList();
 
     private bool _lxBusy;
 
-    /// <summary>The runners that have an exe on this computer (the card's Install menu lists only these).</summary>
-    private List<MenyooTarget> LeonidaUsableRunners() =>
-        MenyooTargets()
-            .Where(target => LeonidaRunners.Any(runner => runner.Id == target.Runner.Id))
-            .Where(r => ExeOf(r) is { } exe && File.Exists(exe))
-            .ToList();
-
-    private static string? ExeOf(MenyooTarget r)
-    {
-        var dir = r.ExeDir();
-        return string.IsNullOrWhiteSpace(dir) ? null : Path.Combine(dir, r.ExeName);
-    }
+    private static bool LeonidaHasVise(ViseTarget t, string dir) =>
+        ViseInstalledVersion(dir) != null
+        || (t.Runner.Id == RunnerIds.Suspect
+            && (ViseInstalledVersion(SuspectPackage.Root) != null || ViseInstalledVersion(SuspectPackage.ModsDir) != null));
 
     private void RefreshLeonidaPanel()
     {
@@ -62,46 +60,76 @@ public partial class MainWindow
             ? "Not installed for any runner."
             : "Installed for: " + string.Join(", ", installed.Select(m => $"{BuiltInRunners.TitleFor(m.RunnerId)} ({m.Tag})"));
         if (_lxBusy) LeonidaStatusText.Text = "Working...";
-        else LeonidaStatusText.Text = installed.Count == 0 ? "Install it for a runner from the Install menu." : "";
+        else LeonidaStatusText.Text = installed.Count == 0 ? "Vise Mod must be installed in the runner first." : "";
     }
 
-    private void LeonidaInstallMenu_Click(object sender, RoutedEventArgs e)
+    private async void LeonidaInstall_Click(object sender, RoutedEventArgs e)
     {
         if (_lxBusy) return;
-        LeonidaInstallMenuList.Children.Clear();
-        var runners = LeonidaUsableRunners();
-        if (runners.Count == 0)
+        var installed = ViseTargets()
+            .Select(t => (T: t, Dir: ViseRunnerDir(t)))
+            .Where(r => r.Dir != null)
+            .Select(r => (r.T, Dir: r.Dir!, Vise: LeonidaHasVise(r.T, r.Dir!), Existing: _leonida.LoadManifest(r.T.Runner.Id) != null))
+            .ToList();
+        if (installed.Count == 0)
         {
-            LeonidaInstallMenuList.Children.Add(new TextBlock
-            {
-                Text = "No supported runner was found on this computer.",
-                Margin = new Thickness(12, 8, 12, 8),
-                TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 260,
-            });
+            LocBox.Show("No installed VISE-capable runner was found on this computer.", "Leonida Exchange", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
         }
-        foreach (var target in runners)
+        if (!installed.Any(r => r.Vise))
         {
-            var runner = target.Runner;
-            var label = _leonida.LoadManifest(runner.Id) != null ? $"Update {runner.Title}" : $"Install for {runner.Title}";
-            var item = new Button { Style = (Style)FindResource("MenuItemButton"), Content = label, Tag = runner.Id };
-            item.Click += LeonidaInstallTo_Click;
-            LeonidaInstallMenuList.Children.Add(item);
+            LocBox.Show("Install VISE first on at least one runner. Leonida Exchange requires Vise Mod.", "Leonida Exchange", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
         }
-        LeonidaInstallMenu.IsOpen = true;
-    }
 
-    private async void LeonidaInstallTo_Click(object sender, RoutedEventArgs e)
-    {
-        LeonidaInstallMenu.IsOpen = false;
-        if (sender is not Button { Tag: string id }) return;
-        var target = LeonidaUsableRunners().FirstOrDefault(r => r.Runner.Id == id);
-        if (target == null) return;
-        await LeonidaInstallAsync(new[] { target });
+        var rows = installed.Select(r => (r.T, r.Dir, Box: new CheckBox
+        {
+            Content = r.Vise
+                ? (r.Existing ? $"{r.T.Runner.Title} (installed - update)" : r.T.Runner.Title)
+                : $"{r.T.Runner.Title} (VISE not installed)",
+            IsEnabled = r.Vise,
+            IsChecked = r.Vise && r.Existing,
+            Margin = new Thickness(0, 4, 0, 0),
+        })).ToList();
+
+        var pickedFlag = false;
+        var win = NewDialog("Leonida Exchange", 440, Math.Min(520, 230 + rows.Count * 28));
+        var ok = new Button { Content = "Install", Style = (Style)FindResource("PatriotBlueButton"), Padding = new Thickness(18, 6, 18, 6), IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(16, 6, 16, 6), IsCancel = true };
+        ok.Click += (_, _) =>
+        {
+            if (rows.All(r => r.Box.IsChecked != true))
+            {
+                LocBox.Show(win, "Choose at least one runner.", "Leonida Exchange", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            pickedFlag = true;
+            win.Close();
+        };
+
+        var panel = new StackPanel();
+        panel.Children.Add(Txt("Install Leonida Exchange into:", 14, "Text.Heading"));
+        var notice = Txt("VISE Mod is required. Only runners with VISE installed can be selected.", 12, "Text.Muted");
+        notice.Margin = new Thickness(0, 4, 0, 8);
+        notice.TextWrapping = TextWrapping.Wrap;
+        panel.Children.Add(notice);
+        foreach (var r in rows) panel.Children.Add(r.Box);
+
+        win.Content = DialogLayout(new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, ok, cancel);
+        win.ShowDialog();
+
+        var picked = pickedFlag
+            ? rows.Where(r => r.Box.IsChecked == true).Select(r => r.T).ToList()
+            : new List<ViseTarget>();
+        if (picked.Count == 0) return;
+        if (picked.Any(p => p.Runner.Id == RunnerIds.WingVIn))
+            WarnWingVInModSupport(title: "Leonida Exchange");
+
+        await LeonidaInstallAsync(picked);
     }
 
     /// <summary>Installs the newest release into each runner (Install and Update both use this).</summary>
-    private async Task LeonidaInstallAsync(IEnumerable<MenyooTarget> runners)
+    private async Task LeonidaInstallAsync(IEnumerable<ViseTarget> runners)
     {
         if (_lxBusy) return;
         var list = runners.ToList();
@@ -122,8 +150,8 @@ public partial class MainWindow
             var failures = new List<string>();
             foreach (var target in list)
             {
-                var exe = ExeOf(target);
-                var dir = target.ExeDir();
+                var exe = target.ExePath;
+                var dir = ViseRunnerDir(target);
                 if (exe == null || dir == null || !File.Exists(exe)) continue;
                 LeonidaStatusText.Text = $"Installing {release.Tag} for {target.Runner.Title}...";
                 var (ok, detail) = await _leonida.InstallAsync(package, target.Runner.Id, dir, exe, release.Tag, _runnerLogs.Get(target.Runner.Id).Write);
@@ -179,8 +207,8 @@ public partial class MainWindow
         foreach (var manifest in installed)
         {
             var name = BuiltInRunners.TitleFor(manifest.RunnerId);
-            var target = MenyooTargets().FirstOrDefault(r => r.Runner.Id == manifest.RunnerId);
-            var exe = target == null ? null : ExeOf(target);
+            var target = ViseTargets().FirstOrDefault(r => r.Runner.Id == manifest.RunnerId);
+            var exe = target?.ExePath;
             if (exe != null && Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)).Length > 0)
             {
                 errors.Add($"{name}: close the game first.");

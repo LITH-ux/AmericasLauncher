@@ -912,10 +912,36 @@ public partial class MainWindow : Window
                 preload ? new Dictionary<string, string?> { ["DARNER_PRELOAD"] = "1", ["VICTORY_PRELOAD"] = "1" } : null,
                 partial: Partial);
             DarnerLog($"darner.exe exited with code {code}.");
+
+            // Darner spawns native\darner.exe as the real game process and the wrapper exe may exit before it finishes.
+            // Track native\darner.exe so Stop, running status, Discord RPC, and PlayTime reflect the actual game session.
+            var nativeExe = Path.Combine(SingleFileWorkingFolder(exe), "native", "darner.exe");
+            if (!cts.IsCancellationRequested)
+            {
+                var foundNative = false;
+                for (var attempt = 0; attempt < 16 && !cts.IsCancellationRequested; attempt++)
+                {
+                    if (HasDarnerNativeProcess(nativeExe))
+                    {
+                        foundNative = true;
+                        break;
+                    }
+                    await Task.Delay(250, cts.Token);
+                }
+                if (foundNative)
+                {
+                    DarnerLog("Tracking native\\darner.exe...");
+                    while (!cts.IsCancellationRequested && HasDarnerNativeProcess(nativeExe))
+                        await Task.Delay(500, cts.Token);
+                    DarnerLog("native\\darner.exe exited.");
+                }
+            }
+
             ShowRunProblem(diagnosis.Finish(code), DarnerLog);
         }
         catch (OperationCanceledException)
         {
+            KillDarnerNativeProcesses(Path.Combine(SingleFileWorkingFolder(exe), "native", "darner.exe"));
             DarnerLog("Stopped.");
         }
         catch (Exception ex)
@@ -936,7 +962,64 @@ public partial class MainWindow : Window
         }
     }
 
-    private void DarnerStop_Click(object sender, RoutedEventArgs e) => _darnerCts?.Cancel();
+    private void DarnerStop_Click(object sender, RoutedEventArgs e)
+    {
+        _darnerCts?.Cancel();
+        if (!string.IsNullOrWhiteSpace(DarnerExe))
+            KillDarnerNativeProcesses(Path.Combine(SingleFileWorkingFolder(DarnerExe), "native", "darner.exe"));
+    }
+
+    private static bool HasDarnerNativeProcess(string nativeExe)
+    {
+        var procs = FindDarnerNativeProcesses(nativeExe);
+        var any = procs.Count > 0;
+        foreach (var proc in procs) proc.Dispose();
+        return any;
+    }
+
+    private static List<Process> FindDarnerNativeProcesses(string nativeExe)
+    {
+        var matches = new List<Process>();
+        if (string.IsNullOrWhiteSpace(nativeExe)) return matches;
+        string fullTarget;
+        try { fullTarget = Path.GetFullPath(nativeExe); }
+        catch { return matches; }
+
+        Process[] procs;
+        try { procs = Process.GetProcessesByName("darner"); }
+        catch { return matches; }
+
+        foreach (var proc in procs)
+        {
+            try
+            {
+                if (proc.HasExited) { proc.Dispose(); continue; }
+                var file = proc.MainModule?.FileName;
+                if (file != null && string.Equals(Path.GetFullPath(file), fullTarget, StringComparison.OrdinalIgnoreCase))
+                    matches.Add(proc);
+                else
+                    proc.Dispose();
+            }
+            catch
+            {
+                proc.Dispose();
+            }
+        }
+        return matches;
+    }
+
+    private static void KillDarnerNativeProcesses(string nativeExe)
+    {
+        foreach (var proc in FindDarnerNativeProcesses(nativeExe))
+        {
+            try
+            {
+                if (!proc.HasExited) proc.Kill(entireProcessTree: true);
+            }
+            catch { }
+            finally { proc.Dispose(); }
+        }
+    }
 
     // ---- Darner: DLSS settings (the game's own settings file) -----------------------------------
 

@@ -17,6 +17,7 @@ public partial class MainWindow
 {
     private sealed record ModLikeEntry(
         string ModId,
+        string ModName,
         RadioButton Pick,
         WrapPanel OriginalGroup,
         int OriginalIndex,
@@ -68,7 +69,7 @@ public partial class MainWindow
             var badgeText = InjectMiniCardLikeBadge(pick, modId);
             var likeBtn = InjectDetailLikeButton(detail, modId);
 
-            var entry = new ModLikeEntry(modId, pick, originalWrap, actualIndex, detail, badgeText, likeBtn);
+            var entry = new ModLikeEntry(modId, name, pick, originalWrap, actualIndex, detail, badgeText, likeBtn);
             _modLikeEntries.Add(entry);
             UpdateModLikeVisual(entry);
         }
@@ -278,6 +279,10 @@ public partial class MainWindow
             (ModGroupMultiplayer, ModGroupMultiplayerTab),
         ];
 
+        var query = (ModSearchBox?.Text ?? "").Trim();
+        bool MatchesSearch(ModLikeEntry e) =>
+            query.Length == 0 || e.ModName.Contains(query, StringComparison.OrdinalIgnoreCase);
+
         if (all)
         {
             foreach (var (group, _) in groups)
@@ -286,6 +291,7 @@ public partial class MainWindow
             _allModsSortedPanel.Children.Clear();
             var sorted = _modLikeEntries
                 .Select((entry, i) => (Entry: entry, Order: i, Count: GetModLikeCount(entry.ModId)))
+                .Where(x => MatchesSearch(x.Entry))
                 .OrderByDescending(x => x.Count)
                 .ThenBy(x => x.Order)
                 .ToList();
@@ -294,6 +300,7 @@ public partial class MainWindow
             {
                 if (item.Entry.Pick.Parent is Panel p)
                     p.Children.Remove(item.Entry.Pick);
+                item.Entry.Pick.Visibility = Visibility.Visible;
                 _allModsSortedPanel.Children.Add(item.Entry.Pick);
             }
             _allModsSortedPanel.Visibility = Visibility.Visible;
@@ -308,6 +315,7 @@ public partial class MainWindow
             {
                 var targetGroup = groupItems.Key;
                 var sortedGroup = groupItems
+                    .Where(MatchesSearch)
                     .OrderByDescending(e => GetModLikeCount(e.ModId))
                     .ThenBy(e => e.OriginalIndex)
                     .ToList();
@@ -317,6 +325,7 @@ public partial class MainWindow
                 {
                     if (item.Pick.Parent is Panel p && !ReferenceEquals(p, targetGroup))
                         p.Children.Remove(item.Pick);
+                    item.Pick.Visibility = Visibility.Visible;
                     targetGroup.Children.Add(item.Pick);
                 }
             }

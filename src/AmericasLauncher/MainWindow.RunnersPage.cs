@@ -119,9 +119,9 @@ public partial class MainWindow
                 var darnerLocal = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "darner");
                 var darnerExe = !string.IsNullOrWhiteSpace(DarnerExe) && File.Exists(DarnerExe)
                     ? DarnerExe
-                    : Path.Combine(folder, "darner.exe");
-                var darnerCaches = new List<string> { Path.Combine(darnerLocal, "cache") };
-                Add(id, t.Runner.Title, folder, darnerCaches, move,
+                    : Path.Combine(DarnerInstallFolder, "darner.exe");
+                var darnerCaches = new List<string> { Path.Combine(darnerLocal, "cache-next") };
+                Add(id, t.Runner.Title, darnerLocal, darnerCaches, move,
                     deleteFiles: [darnerExe],
                     deleteDirs: [darnerLocal]);
             }
