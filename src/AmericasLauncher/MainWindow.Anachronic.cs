@@ -69,6 +69,8 @@ public partial class MainWindow
     private void SetAnachronicFolder(string folder)
     {
         _config.AnachronicFolder = folder;
+        // A folder saved under Runner locations comes first, so it has to follow.
+        if (RunnerInstallPaths.TryGet(RunnerIds.Anachronic, out _)) _storage.SetInstallFolder(RunnerIds.Anachronic, folder);
         _anachronicNote = null;
         _configService.Save(_config);
         SyncPageRunnerStates();

@@ -40,8 +40,10 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
         Path.Combine(DataHome, "AmericasLauncher", "foxhound"), config.FoxHoundFolder);
 
     // No removal is resolved for it: its saves can be in "data-series-s", which RunnerCleanup does not keep.
-    internal string AnachronicRoot => string.IsNullOrWhiteSpace(config.AnachronicFolder)
-        ? Path.Combine(DataHome, "AmericasLauncher", "anachronic") : config.AnachronicFolder;
+    // The default folder stays protected when another one is in use: it can still hold them.
+    internal string AnachronicDefault => Path.Combine(DataHome, "AmericasLauncher", "anachronic");
+    internal string AnachronicRoot => RunnerInstallPaths.ResolveDedicated(RunnerIds.Anachronic,
+        AnachronicDefault, config.AnachronicFolder);
 
     internal string Executable(string id)
     {
