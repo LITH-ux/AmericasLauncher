@@ -155,9 +155,7 @@ public partial class MainWindow
     private static string BogdyLabel(string key) =>
         char.ToUpperInvariant(key[0]) + key[1..].Replace('_', ' ');
 
-    private static string BogdySettingsPath() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "VIctoryBogdy", "data", "7952987A", "settings.ini");
+    private static string BogdySettingsPath() => BogdyPackage.SettingsIni;
 
     private async void BogdyGameSettings_Click(object sender, RoutedEventArgs e)
     {
@@ -169,8 +167,13 @@ public partial class MainWindow
         var path = BogdySettingsPath();
         if (!File.Exists(path))
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, "");
+            if (BogdyPackage.IsDeluxeInstalled())
+                BogdyPackage.SeedDeluxeData(BogdyPackage.Root);
+            if (!File.Exists(path))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, "");
+            }
         }
         var text = File.ReadAllText(path);
         var cards = DetectBogdyCards();

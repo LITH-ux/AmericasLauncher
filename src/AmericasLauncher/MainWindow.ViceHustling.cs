@@ -54,7 +54,7 @@ public partial class MainWindow
         ViceHustlingCheckButton.IsEnabled = !_vhBusy;
         ViceHustlingDeleteButton.IsEnabled = !_vhBusy && installed.Count > 0;
         ViceHustlingStatusText.Text = _vhBusy ? "Working..."
-            : installed.Count == 0 ? "Not installed."
+            : installed.Count == 0 ? "Not installed for any runner."
             : "Installed for: " + string.Join(", ", installed.Select(r => r.T.Runner.Title))
               + (_vhLatestTag != null ? $"  (Latest: {_vhLatestTag})" : "");
     }

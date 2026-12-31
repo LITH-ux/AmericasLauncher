@@ -182,6 +182,9 @@ public sealed class AppConfig
     public string? PendingUpdateNotes { get; set; }
     public string? PendingUpdateVersion { get; set; }
     public string CustomRunnersDir { get; set; } = "";
+    public bool ShowRetiredRunners { get; set; }
+/// <summary>Explicit installation folders, keyed by runner and installation method.</summary>
+public Dictionary<string, string> RunnerInstallFolders { get; set; } = new();
     public string CustomCacheDir { get; set; } = "";
     /// <summary>Vodka's folder (data and cache). Empty = %LOCALAPPDATA%\larp.</summary>
     public string VodkaRoot { get; set; } = "";
@@ -227,6 +230,12 @@ public sealed class AppConfig
     /// <summary>World Smith Trainer VI: runner ID -> installed release tag.</summary>
     public Dictionary<string, string> WorldSmithInstalled { get; set; } = new();
 
+    /// <summary>CarSutra: Mod Shop: runner ID -> installed release tag.</summary>
+    public Dictionary<string, string> CarSutraInstalled { get; set; } = new();
+
+    /// <summary>Local-Interactive: runner ID -> installed release tag.</summary>
+    public Dictionary<string, string> LocalInteractiveInstalled { get; set; } = new();
+
     /// <summary>MK Trainer VI: runner ID -> installed release tag.</summary>
     public Dictionary<string, string> MkTrainerInstalled { get; set; } = new();
     public Dictionary<string, string> SnowInstalled { get; set; } = new();
@@ -252,6 +261,16 @@ public sealed class AppConfig
 
     /// <summary>Play time: runner ID -> the time it has run (MainWindow.PlayTime.cs).</summary>
     public Dictionary<string, PlayTimeEntry> PlayTime { get; set; } = new();
+
+    /// <summary>Global mod likes: anonymous client ID, locally liked mod IDs, and cached counts.</summary>
+    public string ModLikesClientId { get; set; } = "";
+    public HashSet<string> LikedModIds { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, int> ModLikeCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Opt-in temporary per-monitor refresh rate while a game session runs (#1331).</summary>
+    public bool TempRefreshRateEnabled { get; set; }
+    public string TempRefreshRateMonitor { get; set; } = "";
+    public int TempRefreshRateHz { get; set; }
 }
 
 public sealed class PlayTimeEntry

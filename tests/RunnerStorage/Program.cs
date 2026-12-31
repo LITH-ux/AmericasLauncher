@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
+RunnerLocationChecks.Run();
 StorageChecks.Inventory();
 StorageChecks.PathGuards();
 await StorageChecks.SourceAndRelease();

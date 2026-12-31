@@ -41,8 +41,8 @@ public partial class MainWindow
         var rows = DiscordPhoneInstalledRows();
         if (DiscordPhoneStatusText != null)
             DiscordPhoneStatusText.Text = rows.Count == 0
-                ? "Not installed"
-                : "Installed in: " + string.Join(", ", rows.Select(r => r.T.Runner.Title));
+                ? "Not installed for any runner."
+                : "Installed for: " + string.Join(", ", rows.Select(r => r.T.Runner.Title));
         if (DiscordPhoneDeleteButton != null)
             DiscordPhoneDeleteButton.IsEnabled = rows.Count > 0 && !_discordPhoneBusy;
         if (DiscordPhoneInstallButton != null)
@@ -137,6 +137,8 @@ public partial class MainWindow
         win.ShowDialog();
         var picked = pickedFlag ? rows.Where(r => r.Box.IsChecked == true).Select(r => (r.T, r.Dir)).ToList() : new List<(ViseTarget T, string Dir)>();
         if (picked.Count == 0) return;
+        if (picked.Any(p => p.T.Runner.Id == RunnerIds.WingVIn))
+            WarnWingVInModSupport(title: "Discord Phone App");
 
         _discordPhoneBusy = true;
         RefreshDiscordPhone();

@@ -28,6 +28,7 @@ public partial class LaunchGameCard : Button
         [RunnerIds.Bogdy] = new("AMD | NVIDIA", PortraitKey: RunnerIds.FoxHound),
         [RunnerIds.Coroq] = new("Direct launch (InternalEXE)", PortraitKey: RunnerIds.ReVictory),
         [RunnerIds.Anachronic] = new("GeForce RTX - direct launch"),
+        [RunnerIds.WingVIn] = new("AMD GPUs only"),
         [RunnerIds.Suspect] = new("Classic (3.x) | Native"),
         [RunnerIds.Lmb] = new(BuiltInRunners.Lmb.Title, PortraitKey: RunnerIds.ReVictory, ShortTitle: "LMB")
     };

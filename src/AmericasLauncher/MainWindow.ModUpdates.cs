@@ -42,11 +42,13 @@ public partial class MainWindow
         (InfernoCaption, CheckInfernoUpdate),
         (GaragesCaption, CheckGaragesUpdate),
         (HelpMeCaption, CheckHelpMeUpdate),
+        ("VICEHUSTLING", CheckViceHustlingUpdate),
+        ("VISE More Tiles", CheckMoreAppSlotsUpdate),
     ];
 
     private bool AnyModBusy() => _allModsBusy || _viseBusy || _wsBusy || _menyooBusy || _keroseneBusy || _viceXBusy
         || _x3GpsBusy || _lxBusy || _pandaBusy || _oberBusy || _auxViBusy || _modmeeBusy || _radioBusy || _exitGameBusy
-        || _jfBusy || _skipInputsBusy || _varIableBusy || _trueKeysBusy || _achBusy || _vimpBusy || _mkBusy || _vrBusy || _sawgrassBusy || _heroBusy || _zbgcBusy || _viseFileBusy || _snowBusy || _infernoBusy || _livingBusy || CarLogos.Busy || Miami.Busy;
+        || _jfBusy || _skipInputsBusy || _varIableBusy || _trueKeysBusy || _achBusy || _vimpBusy || _mkBusy || _vrBusy || _sawgrassBusy || _heroBusy || _zbgcBusy || _viseFileBusy || _snowBusy || _infernoBusy || _livingBusy || _vhBusy || _masBusy || _gtoZombieBusy || _leonidaPatrolBusy || _realisticGunsBusy || CarLogos.Busy || Miami.Busy;
 
     private async void CheckAllMods_Click(object sender, RoutedEventArgs e) => await RunAllModsAsync(install: false);
 
@@ -497,6 +499,73 @@ public partial class MainWindow
             var (code, output) = await RunVimpAsync(exe, TimeSpan.FromMinutes(10), "update", "--to", channel);
             if (code != 0) throw new InvalidOperationException(LastLines(output, 2));
             foreach (var (target, exeDir) in rows) await InstallVimpClientAsync(target, exeDir);
+        });
+    }
+
+    private async Task<ModUpdate?> CheckViceHustlingUpdate()
+    {
+        var installed = ViceHustlingInstalledRows();
+        if (installed.Count == 0) return null;
+        if (!await ViceHustlingFetchLatestAsync()) throw new InvalidOperationException("the release could not be read.");
+        var (tag, url) = (_vhLatestTag!, _vhLatestUrl!);
+        var behind = installed.Where(r =>
+        {
+            var marker = Path.Combine(ViceHustlingModsDir(r.Dir), ViceHustlingMarker);
+            return !File.Exists(marker) || !SameTag(File.ReadAllText(marker).Trim(), tag);
+        }).ToList();
+        return Behind("VICEHUSTLING", tag, behind.Select(r => r.T.Runner.Title), async () =>
+        {
+            var zipPath = Path.Combine(Path.GetTempPath(), $"vicehustling-{Guid.NewGuid():N}.zip");
+            try
+            {
+                using (var http = ModHttpClient())
+                using (var resp = await http.GetAsync(url))
+                {
+                    resp.EnsureSuccessStatusCode();
+                    await using var input = await resp.Content.ReadAsStreamAsync();
+                    await using var output = File.Create(zipPath);
+                    await input.CopyToAsync(output);
+                }
+                foreach (var (_, exeDir) in behind)
+                {
+                    var modsDir = ViceHustlingModsDir(exeDir);
+                    Directory.CreateDirectory(modsDir);
+                    using var archive = ZipFile.OpenRead(zipPath);
+                    var fullRoot = Path.GetFullPath(modsDir) + Path.DirectorySeparatorChar;
+                    foreach (var entry in archive.Entries)
+                    {
+                        var dest = Path.GetFullPath(Path.Combine(modsDir, entry.FullName));
+                        if (!dest.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase)) continue;
+                        if (string.IsNullOrEmpty(entry.Name)) { Directory.CreateDirectory(dest); continue; }
+                        Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                        entry.ExtractToFile(dest, overwrite: true);
+                    }
+                    File.WriteAllText(Path.Combine(modsDir, ViceHustlingMarker), tag);
+                }
+            }
+            finally { try { if (File.Exists(zipPath)) File.Delete(zipPath); } catch { } }
+        });
+    }
+
+    private async Task<ModUpdate?> CheckMoreAppSlotsUpdate()
+    {
+        var installed = MoreAppSlotsInstalledRows();
+        if (installed.Count == 0) return null;
+        if (!await MoreAppSlotsFetchLatestAsync()) throw new InvalidOperationException("the release could not be read.");
+        var (tag, url) = (_masLatestTag!, _masLatestUrl!);
+        using var http = ModHttpClient();
+        var bytes = await http.GetByteArrayAsync(url);
+        var latestHash = Convert.ToHexString(SHA256.HashData(bytes));
+        var behind = installed.Where(r => !string.Equals(ShaOf(Path.Combine(MoreAppSlotsPluginsDir(r.Dir), MoreAppSlotsFile)), latestHash, StringComparison.OrdinalIgnoreCase)).ToList();
+        return Behind("VISE More Tiles", tag, behind.Select(r => r.T.Runner.Title), () =>
+        {
+            foreach (var (_, exeDir) in behind)
+            {
+                var pluginsDir = MoreAppSlotsPluginsDir(exeDir);
+                Directory.CreateDirectory(pluginsDir);
+                File.WriteAllBytes(Path.Combine(pluginsDir, MoreAppSlotsFile), bytes);
+            }
+            return Task.CompletedTask;
         });
     }
 }

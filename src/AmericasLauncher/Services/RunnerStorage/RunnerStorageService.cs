@@ -34,6 +34,7 @@ internal sealed partial class RunnerStorageService
         MiniXsService.LinkedDir = _config.MiniXsLinkedDir;
         foreach (var (id, exe) in _config.LinkedRunners) RunnerService.Linked[id] = exe;
         RunnerService.CustomRunnersRoot = _config.CustomRunnersDir;
+        RunnerInstallPaths.Configure(_config.RunnerInstallFolders);
         RunnerService.CustomCacheRoot = _config.CustomCacheDir;
         RunnerService.VodkaRoot = _config.VodkaRoot;
         RunnerService.VodkaInstallDir = _config.VodkaInstallDir;
@@ -46,6 +47,19 @@ internal sealed partial class RunnerStorageService
     }
 
     internal void SetRunnersRoot(string folder) => RunnerService.CustomRunnersRoot = _config.CustomRunnersDir = folder;
+    internal void SetInstallFolder(string key, string? folder)
+    {
+        var folders = new Dictionary<string, string>(_config.RunnerInstallFolders ?? new(), StringComparer.OrdinalIgnoreCase);
+        if (folder == null) folders.Remove(key);
+        else
+        {
+            if (!RunnerInstallPaths.IsValid(folder)) throw new IOException("Choose a full folder path below the drive root.");
+            folders[key] = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        }
+        _config.RunnerInstallFolders = folders;
+        RunnerInstallPaths.Configure(folders);
+    }
+
     internal void SetPipelineCache(string folder) => RunnerService.CustomCacheRoot = _config.CustomCacheDir = folder;
 
     internal void UseVodkaDataFolder(string folder)
@@ -64,6 +78,8 @@ internal sealed partial class RunnerStorageService
 
     internal void UseCnfFolder(CnfRunner runner, string folder, bool adopted = false)
     {
+        var key = RunnerRegistry.CnfId(runner);
+        if (RunnerInstallPaths.TryGet(key, out _)) SetInstallFolder(key, folder);
         if (adopted) RememberPlayerFolder(folder);
         var value = Path.TrimEndingDirectorySeparator(folder).Equals(_paths.CnfDefault(runner),
             StringComparison.OrdinalIgnoreCase) ? "" : folder;
@@ -75,7 +91,7 @@ internal sealed partial class RunnerStorageService
         }
     }
 
-    private void RememberPlayerFolder(string folder)
+    internal void RememberPlayerFolder(string folder)
     {
         if (!_config.PlayerRunnerFolders.Contains(folder, StringComparer.OrdinalIgnoreCase))
             _config.PlayerRunnerFolders.Add(folder);
@@ -83,6 +99,7 @@ internal sealed partial class RunnerStorageService
 
     internal void UsePlayerFolder(string id, string folder)
     {
+        if (RunnerInstallPaths.TryGet(id, out _)) SetInstallFolder(id, folder);
         if (id == RunnerIds.MiniXs)
         {
             MiniXsService.LinkedDir = _config.MiniXsLinkedDir = folder;
@@ -136,7 +153,7 @@ internal sealed partial class RunnerStorageService
     internal RemovalOptions GetRowRemovalOptions(StorageEntry entry)
     {
         if (entry.Bytes == null) return new([], [new(StorageBlockReason.Missing)]);
-        if (entry.RunnerId != RunnerIds.Coroq && RunnerRegistry.CnfFromId(entry.RunnerId) == null)
+        if (entry.RunnerId is not (RunnerIds.Coroq or RunnerIds.WingVIn) && RunnerRegistry.CnfFromId(entry.RunnerId) == null)
             return GetProfileRemovalOptions(entry.RunnerId);
 
         var decision = PlanRemoval(new(entry.RunnerId, StorageTarget.Installation));

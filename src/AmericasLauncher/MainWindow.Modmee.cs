@@ -35,6 +35,7 @@ public partial class MainWindow
         ModmeeRunnersText.Text = installed.Count == 0
             ? "Not installed for any runner."
             : "Installed for: " + string.Join(", ", installed);
+        if (ModmeeDeleteButton != null) ModmeeDeleteButton.IsEnabled = installed.Count > 0;
     }
 
     private void ModmeeGitHub_Click(object sender, RoutedEventArgs e) =>

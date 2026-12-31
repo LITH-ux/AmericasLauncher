@@ -147,9 +147,10 @@ public partial class MainWindow
     private List<(MenyooTarget Target, string Dir)> VimpRunners() =>
         MenyooWhere((r, dir) => r.Runner.Id != RunnerIds.Kovak && ModsDirFor(r.Runner.Id) != null && File.Exists(Path.Combine(dir, r.ExeName)));
 
-    /// <summary>The runners whose mods folder holds VI:MP's client (vimp.asi).</summary>
+    /// <summary>The runners whose mods folder holds VI:MP's client: vimp.dll, or vimp.asi before 0.4.0.</summary>
     private List<(MenyooTarget Target, string Dir)> VimpInstalledRunners() =>
-        VimpRunners().Where(row => VimpModsCandidates(row.Target, row.Dir).Any(m => File.Exists(Path.Combine(m, "vimp.asi")))).ToList();
+        VimpRunners().Where(row => VimpModsCandidates(row.Target, row.Dir)
+            .Any(m => File.Exists(Path.Combine(m, "vimp.dll")) || File.Exists(Path.Combine(m, "vimp.asi")))).ToList();
 
     private static string VimpProgram(MenyooTarget target, string exeDir) => Path.Combine(exeDir, target.ExeName);
 
@@ -161,6 +162,7 @@ public partial class MainWindow
             ? "Not installed for any runner."
             : "Installed for: " + string.Join(", ", installed.Select(row => row.Target.Runner.Title));
         if (VimpInstalledVersion() is { } version) VimpRunnersText.Text += $" Version {version}.";
+        if (VimpDeleteButton != null) VimpDeleteButton.IsEnabled = installed.Count > 0;
 
         // "Servers for VI:MP" is always shown, so players see what the mod brings, but it opens (and the mod's Servers
         // button shows) only once VI:MP is installed for a runner: without it, Join has nothing to start. When the last

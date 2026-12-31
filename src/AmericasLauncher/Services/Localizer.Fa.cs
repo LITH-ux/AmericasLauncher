@@ -5,6 +5,11 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string FaData = """
+No install folder is available for this selection. ||| برای این انتخاب پوشهٔ نصبی در دسترس نیست.
+Folders found for {0} ||| پوشه‌های یافت‌شده برای {0}
+Searching for {0} folders on this PC… ||| در حال جستجوی پوشه‌های {0} در این رایانه…
+No {0} folders were found. Enter a path above or select Browse. ||| هیچ پوشه‌ای برای {0} پیدا نشد. مسیری را در بالا وارد کنید یا مرور را انتخاب کنید.
+Select a folder for {0}, or enter a path above. ||| پوشه‌ای برای {0} انتخاب کنید یا مسیری را در بالا وارد کنید.
 Actions ||| عملیات
 Updates ||| به‌روزرسانی‌ها
 Check for all updates ||| بررسی همهٔ به‌روزرسانی‌ها
@@ -1178,13 +1183,13 @@ soon ||| به‌زودی
 Update Available ||| به‌روزرسانی موجود است
 Launcher Language ||| زبان لانچر
 Show Runners Name: ON ||| نمایش نام runner: روشن
-Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| هنگام اجرای بازی، نام runner را در Discord نشان می‌دهد. برای نمایش فقط GTA VI خاموش کنید.
+Show the runner's name on Discord while a game is running. Turn this off to only show Game Name. ||| هنگام اجرای بازی، نام runner را در Discord نشان می‌دهد. برای نمایش فقط Game Name خاموش کنید.
 Pipeline / shared cache for CNF ||| Pipeline / کش مشترک CNF
 Pipeline / shared cache for Original CNF ||| Pipeline / کش مشترک Original CNF
 Pipeline / shared cache for Larpcity ||| Pipeline / کش مشترک Larpcity
 Pipeline / shared cache for Larp-AMD ||| Pipeline / کش مشترک Larp-AMD
 Show your Americas Launcher status on Discord while the launcher is open. ||| وقتی لانچر باز است، وضعیت Americas Launcher را در Discord نشان بده.
-Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| هنگام اجرای بازی، نام نسخه فعال را در Discord نشان بده. برای نمایش فقط GTA VI این گزینه را خاموش کنید.
+Show the active build name on Discord while a game is running. Turn this off to only show Game Name. ||| هنگام اجرای بازی، نام نسخه فعال را در Discord نشان بده. برای نمایش فقط Game Name این گزینه را خاموش کنید.
 If Windows Security flags Original CNF, keep the file blocked. Check the download source and ask the runner’s maintainers to review the alert before running it. ||| اگر امنیت Windows دربارهٔ Original CNF هشدار داد، فایل را مسدود نگه دارید. منبع دانلود را بررسی کنید و پیش از اجرا از نگه‌دارندگان اجراکننده بخواهید هشدار را بررسی کنند.
 Which runner's saves do you want to bring back? ||| ذخیره‌های کدام runner را می‌خواهید برگردانید؟
 Wait until CNF has finished. ||| صبر کنید تا CNF تمام شود.
@@ -2474,7 +2479,7 @@ Update now ||| همین حالا به‌روزرسانی کن
 VIctory - Bogdy ||| VIctory - Bogdy
 Version: - ||| نسخه: -
 ViceX ||| ViceX
-ViceX is a free story mode trainer for GTA VI: 438 options in 12 languages, no telemetry. Press ||| ViceX یک ترینر رایگان حالت داستانی GTA VI است: ۴۳۸ گزینه در ۱۲ زبان، بدون تله‌متری. برای باز کردن منو کلید
+ViceX is a free story mode trainer for the game: 438 options in 12 languages, no telemetry. Press ||| ViceX یک ترینر رایگان حالت داستانی the game است: ۴۳۸ گزینه در ۱۲ زبان، بدون تله‌متری. برای باز کردن منو کلید
 in the game to open the menu. ||| را در بازی فشار دهید.
 Vise Mod ||| Vise Mod
 Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod همان افزونه اسکریپتی است که منوی Trainer، اسکریپت‌های Luau و بسیاری از مودها روی آن اجرا می‌شوند. منوی Trainer را در بازی با
@@ -2780,7 +2785,7 @@ Could not check or update: ||| بررسی یا به‌روزرسانی نامو�
 All installed mods are up to date. ||| همه مادهای نصب‌شده به‌روز هستند.
 Music in the game's radio ||| موسیقی در رادیوی بازی
 AI NPCs (VISE plugin) ||| NPCهای هوش مصنوعی (افزونه VISE)
-AI NPCs for GTA VI story mode ||| NPCهای هوش مصنوعی برای بخش داستانی GTA VI
+AI NPCs for story mode ||| NPCهای هوش مصنوعی برای بخش داستانی the game
 ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET یک افزونه VISE است. ابتدا باید Vise Mod نصب شود.
 NPC styles in shops ||| استایل‌های NPC در فروشگاه‌ها
 NPC styles and clothes in shops ||| استایل‌ها و لباس‌های NPC در فروشگاه‌ها
@@ -2798,5 +2803,35 @@ Classic (3.x) | Native ||| کلاسیک (3.x) | نیتیو
 Suspect is not installed. Click Install first. ||| Suspect نصب نیست. ابتدا روی Install کلیک کنید.
 Use Suspect Classic (3.x) ||| استفاده از Suspect Classic (3.x)
 Use Suspect Native ||| استفاده از Suspect Native
+Manage installed runners, disk usage, cache/pipeline folders, and move locations. ||| مدیریت اجراکننده‌های نصب‌شده، فضای دیسک، پوشه‌های کش/پایپ‌لاین و مکان‌ها.
+No runners are installed yet. Install a runner on the Launch Game page first. ||| هنوز اجراکننده‌ای نصب نشده است. ابتدا یک اجراکننده از صفحه Launch Game نصب کنید.
+Installed runners and the mods currently found in each one. Click a launcher mod to jump to its card. ||| اجراکننده‌های نصب‌شده و مادهای یافت‌شده در هرکدام. برای رفتن به کارت هر ماد روی آن کلیک کنید.
+Total runner size ||| حجم کل اجراکننده
+Cache / Pipeline size ||| حجم کش / پایپ‌لاین
+Clear Cache/Pipeline ||| پاک‌سازی کش/پایپ‌لاین
+Uninstall Runner ||| حذف اجراکننده
+Calculating... ||| در حال محاسبه...
+No mods installed for this runner yet. ||| هنوز مادی برای این اجراکننده نصب نشده است.
+No mods ||| بدون ماد
+1 mod ||| 1 ماد
+Soon ||| به‌زودی
+Add runner to Shared saves ||| افزودن اجراکننده به سیو مشترک
+Choose a runner to join Shared saves: ||| اجراکننده‌ای برای پیوستن به سیو مشترک انتخاب کنید:
+All runners with saves for this game are already using Shared saves. ||| همه اجراکننده‌های دارای سیو از سیو مشترک استفاده می‌کنند.
+Choose a save from Backup History or Shared Saves: ||| یک سیو از تاریخچه یا سیو مشترک انتخاب کنید:
+No runners are installed yet. Install a runner first. ||| هنوز اجراکننده‌ای نصب نشده است. ابتدا یکی را نصب کنید.
+Display & Upscaling ||| نمایش و ارتقا
+Latency & World ||| تأخیر و جهان
+Latency, Ray Tracing & World ||| تأخیر، رهگیری پرتو و جهان
+Post-Processing & Features ||| پس‌پردازش و ویژگی‌ها
+Features, Post-Processing & DLC ||| ویژگی‌ها، پس‌پردازش و DLC
+Open settings.ini ||| باز کردن settings.ini
+Nvidia Shader Heap ||| Nvidia Shader Heap
+DLC: Ultimate Edition ||| DLC: Ultimate Edition
+DLC: Vice City Pack ||| DLC: Vice City Pack
+Uninstall runtime ||| حذف runtime
+Download Game ||| دانلود بازی
+Check setup ||| بررسی راه‌اندازی
+Like ||| پسندیدن
 """;
 }

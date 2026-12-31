@@ -62,7 +62,7 @@ public partial class MainWindow
     {
         if (!selectFirst) preferredId ??= _selection.OtherRunnersCard?.RunnerId ?? _config.SelectedRunnerId;
 
-        var cards = _runnerRegistry.OtherRunnerCards(_config.AddedCustomRunners);
+        var cards = _runnerRegistry.OtherRunnerCards(_config.AddedCustomRunners, _config.ShowRetiredRunners);
         _otherRunners.Clear();
         _otherRunners.AddRange(cards.OrderByDescending(card => card.IsFavorite));
 

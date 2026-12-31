@@ -439,6 +439,7 @@ public partial class MainWindow
     private void CnfInstall_Click(object sender, RoutedEventArgs e)
     {
         if (!RequireGamePaths()) return;
+        if (!CnfInstalled && !ConfirmFirstInstallLocation(RunnerRegistry.CnfId(CnfActive))) return;
         CnfInstallMenu.IsOpen = true;
     }
 

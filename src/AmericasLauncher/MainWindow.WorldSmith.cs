@@ -39,12 +39,13 @@ public partial class MainWindow
         RunnerIds.VodkaContinued => RunnerService.VodkaModsFor(RuntimeVodkaContinuedProfile()),
         RunnerIds.Bogdy => Path.Combine(BogdyPackage.Root, "mods"),
         RunnerIds.Tequila => TequilaService.ModsDir,
+        RunnerIds.WingVIn => WingVInService.ModsDir,
         RunnerIds.Suspect => SuspectPackage.ModsDir,
         _ => Path.Combine(VictoryBasedHome(), "mods")
     };
 
     private List<string> WorldSmithInstalledRunners() =>
-        new[] { RunnerIds.Darner, "victory", RunnerIds.Bogdy, RunnerIds.Vodka, RunnerIds.VodkaRdna, RunnerIds.VodkaContinued, RunnerIds.CnfCommunity, RunnerIds.Lmb, RunnerIds.CnfAmd, RunnerIds.Tequila, RunnerIds.Suspect }
+        new[] { RunnerIds.Darner, "victory", RunnerIds.Bogdy, RunnerIds.Vodka, RunnerIds.VodkaRdna, RunnerIds.VodkaContinued, RunnerIds.CnfCommunity, RunnerIds.Lmb, RunnerIds.CnfAmd, RunnerIds.Tequila, RunnerIds.WingVIn, RunnerIds.Suspect }
             .Where(k => _config.WorldSmithInstalled.ContainsKey(k)).ToList();
 
     private void RefreshWorldSmithPanel()
@@ -187,6 +188,7 @@ public partial class MainWindow
         var vodkaRdnaBox = RunnerBox(BuiltInRunners.VodkaRdna);
         var vodkaContinuedBox = RunnerBox(BuiltInRunners.VodkaContinued);
         var tequilaBox = RunnerBox(BuiltInRunners.Tequila);
+        var wingVinBox = RunnerBox(BuiltInRunners.WingVIn);
         var communityBox = RunnerBox(BuiltInRunners.CnfCommunity);
         var lmbBox = RunnerBox(BuiltInRunners.Lmb);
         var amdBox = RunnerBox(BuiltInRunners.CnfAmd);
@@ -196,7 +198,7 @@ public partial class MainWindow
         var picked = false;
         ok.Click += (_, _) =>
         {
-            if (darnerBox.IsChecked != true && bogdyBox.IsChecked != true && vodkaBox.IsChecked != true && vodkaRdnaBox.IsChecked != true && vodkaContinuedBox.IsChecked != true && tequilaBox.IsChecked != true && communityBox.IsChecked != true && lmbBox.IsChecked != true && amdBox.IsChecked != true)
+            if (darnerBox.IsChecked != true && bogdyBox.IsChecked != true && vodkaBox.IsChecked != true && vodkaRdnaBox.IsChecked != true && vodkaContinuedBox.IsChecked != true && tequilaBox.IsChecked != true && wingVinBox.IsChecked != true && communityBox.IsChecked != true && lmbBox.IsChecked != true && amdBox.IsChecked != true)
             {
                 LocBox.Show(win, "Choose at least one runner.", "World Smith Trainer VI", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
@@ -215,7 +217,8 @@ public partial class MainWindow
             communityBox,
             lmbBox,
             amdBox,
-            tequilaBox
+            tequilaBox,
+            wingVinBox
         }, ok, cancel);
         win.ShowDialog();
         if (!picked) return null;
@@ -227,6 +230,11 @@ public partial class MainWindow
         if (vodkaRdnaBox.IsChecked == true) chosen.Add(RunnerIds.VodkaRdna);
         if (vodkaContinuedBox.IsChecked == true) chosen.Add(RunnerIds.VodkaContinued);
         if (tequilaBox.IsChecked == true) chosen.Add(RunnerIds.Tequila);
+        if (wingVinBox.IsChecked == true)
+        {
+            chosen.Add(RunnerIds.WingVIn);
+            WarnWingVInModSupport(title: "World Smith Trainer VI");
+        }
         if (communityBox.IsChecked == true) chosen.Add(RunnerIds.CnfCommunity);
         if (lmbBox.IsChecked == true) chosen.Add(RunnerIds.Lmb);
         if (amdBox.IsChecked == true) chosen.Add(RunnerIds.CnfAmd);

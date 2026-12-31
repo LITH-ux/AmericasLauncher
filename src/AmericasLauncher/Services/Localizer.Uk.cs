@@ -5,6 +5,11 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string UkData = """
+No install folder is available for this selection. ||| Для цього вибору немає доступної папки встановлення.
+Folders found for {0} ||| Знайдені папки для {0}
+Searching for {0} folders on this PC… ||| Пошук папок для {0} на цьому ПК…
+No {0} folders were found. Enter a path above or select Browse. ||| Папок для {0} не знайдено. Введіть шлях вище або виберіть «Огляд».
+Select a folder for {0}, or enter a path above. ||| Виберіть папку для {0} або введіть шлях вище.
 Actions ||| Дії
 Updates ||| Оновлення
 Check for all updates ||| Перевірити всі збірки
@@ -1017,7 +1022,7 @@ Pipeline / shared cache for Original CNF ||| Спільний кеш конве�
 Pipeline / shared cache for Larpcity ||| Спільний кеш конвеєрів для Larpcity
 Pipeline / shared cache for Larp-AMD ||| Спільний кеш конвеєрів для Larp-AMD
 Show your Americas Launcher status on Discord while the launcher is open. ||| Показувати ваш статус Americas Launcher у Discord, поки лаунчер відкритий.
-Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| Показувати назву активної збірки в Discord, поки запущена гра. Вимкніть, щоб показувалося лише GTA VI.
+Show the active build name on Discord while a game is running. Turn this off to only show Game Name. ||| Показувати назву активної збірки в Discord, поки запущена гра. Вимкніть, щоб показувалося лише Game Name.
 If Windows Security flags Original CNF, keep the file blocked. Check the download source and ask the runner’s maintainers to review the alert before running it. ||| Якщо «Безпека Windows» попереджає про Original CNF, залиште файл заблокованим. Перевірте джерело завантаження й перед запуском попросіть розробників раннера розглянути попередження.
 Mods for CNF may not work yet. This has not been tested. ||| Моди для CNF можуть поки не працювати. Це не перевірялося.
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\CNF-Larp\mods. Лаунчер створює її, якщо її немає. Папку тут змінити не можна.
@@ -1301,7 +1306,7 @@ Re-Save brings back the saves from before Install for:  ||| «Повернути
 Re-Save failed:  ||| Не вдалося повернути збереження: 
 Select Version (+ Pre-Release) ||| Вибрати збірку (усі)
 Show Runners Name: ON ||| Назва ранера: УВІМК.
-Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| Показувати назву ранера в Discord, поки запущена гра. Вимкніть, щоб показувалося лише GTA VI.
+Show the runner's name on Discord while a game is running. Turn this off to only show Game Name. ||| Показувати назву ранера в Discord, поки запущена гра. Вимкніть, щоб показувалося лише Game Name.
 Some files could not be deleted:\n ||| Деякі файли не вдалося видалити:\n
 Stable Last ||| Остання стабільна
 Start  ||| Запустити 
@@ -2468,7 +2473,7 @@ Update now ||| Оновити зараз
 VIctory - Bogdy ||| VIctory - Bogdy
 Version: - ||| Версія: -
 ViceX ||| ViceX
-ViceX is a free story mode trainer for GTA VI: 438 options in 12 languages, no telemetry. Press ||| ViceX — безкоштовний трейнер для сюжетного режиму GTA VI: 438 опцій 12 мовами, без телеметрії. Натисніть
+ViceX is a free story mode trainer for the game: 438 options in 12 languages, no telemetry. Press ||| ViceX — безкоштовний трейнер для сюжетного режиму the game: 438 опцій 12 мовами, без телеметрії. Натисніть
 in the game to open the menu. ||| у грі, щоб відкрити меню.
 Vise Mod ||| Vise Mod
 Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod — розширювач скриптів, на якому працюють меню трейнера, скрипти Luau та багато модів. Відкрийте меню трейнера в грі клавішею
@@ -2774,7 +2779,7 @@ Could not check or update: ||| Не вдалося перевірити або �
 All installed mods are up to date. ||| Усі встановлені моди оновлені.
 Music in the game's radio ||| Музика в ігровому радіо
 AI NPCs (VISE plugin) ||| ШІ NPC (плагін VISE)
-AI NPCs for GTA VI story mode ||| ШІ NPC для сюжетного режиму GTA VI
+AI NPCs for story mode ||| ШІ NPC для сюжетного режиму the game
 ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET — це плагін VISE. Спочатку встановіть Vise Mod.
 NPC styles in shops ||| Стилі NPC у магазинах
 NPC styles and clothes in shops ||| Стилі та одяг NPC у магазинах
@@ -2792,5 +2797,35 @@ Classic (3.x) | Native ||| Класичний (3.x) | Нативний
 Suspect is not installed. Click Install first. ||| Suspect не встановлено. Спочатку натисніть «Встановити».
 Use Suspect Classic (3.x) ||| Використовувати Suspect Classic (3.x)
 Use Suspect Native ||| Використовувати Suspect Native
+Manage installed runners, disk usage, cache/pipeline folders, and move locations. ||| Керуйте встановленими ранерами, використанням диска, теками кешу/пайплайнів і розташуванням.
+No runners are installed yet. Install a runner on the Launch Game page first. ||| Ранери ще не встановлені. Спочатку встановіть ранер на сторінці Launch Game.
+Installed runners and the mods currently found in each one. Click a launcher mod to jump to its card. ||| Встановлені ранери та знайдені моди. Натисніть на мод, щоб перейти до його картки.
+Total runner size ||| Загальний розмір ранера
+Cache / Pipeline size ||| Розмір кешу / пайплайнів
+Clear Cache/Pipeline ||| Очистити кеш/пайплайни
+Uninstall Runner ||| Видалити ранер
+Calculating... ||| Обчислення...
+No mods installed for this runner yet. ||| Для цього ранера ще немає встановлених модів.
+No mods ||| Немає модів
+1 mod ||| 1 мод
+Soon ||| Незабаром
+Add runner to Shared saves ||| Додати ранер до спільних збережень
+Choose a runner to join Shared saves: ||| Виберіть ранер для спільних збережень:
+All runners with saves for this game are already using Shared saves. ||| Усі ранери зі збереженнями вже використовують спільні збереження.
+Choose a save from Backup History or Shared Saves: ||| Виберіть збереження з історії або спільних збережень:
+No runners are installed yet. Install a runner first. ||| Ранери ще не встановлені. Спочатку встановіть ранер.
+Display & Upscaling ||| Екран і масштабування
+Latency & World ||| Затримка та світ
+Latency, Ray Tracing & World ||| Затримка, трасування променів і світ
+Post-Processing & Features ||| Постобробка та функції
+Features, Post-Processing & DLC ||| Функції, постобробка та DLC
+Open settings.ini ||| Відкрити settings.ini
+Nvidia Shader Heap ||| Nvidia Shader Heap
+DLC: Ultimate Edition ||| DLC: Ultimate Edition
+DLC: Vice City Pack ||| DLC: Vice City Pack
+Uninstall runtime ||| Видалити runtime
+Download Game ||| Завантажити гру
+Check setup ||| Перевірити налаштування
+Like ||| Подобається
 """;
 }

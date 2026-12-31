@@ -86,6 +86,7 @@ public partial class MainWindow : Window
         _storage = new(_config, StoragePaths, _runnerRegistry, _launchStore, _sharedSaves, SaveRunners,
             () => (VodkaDataHome(), RedirectedVodkaRoot(RuntimeVodkaProfile())));
         _storage.ApplyLocations();
+        PreserveLegacyRunnerLocations();
         _pageRunnerActions = CreatePageRunnerActions();
         foreach (var id in RunnerIds.CustomSlots)
         {
@@ -134,6 +135,8 @@ public partial class MainWindow : Window
         DiscordRpcShowBuildToggle.Content = _config.DiscordRpcShowBuild ? "Show Runners Name: ON" : "Show Runners Name: OFF";
         DiscordRpcService.SetShowBuild(_config.DiscordRpcShowBuild);
         DiscordRpcService.SetEnabled(_config.DiscordRpcEnabled);
+        InitializeDisplayRefreshSettings();
+        InitializeModLikes();
         if (!_config.ReviewDefaultOff)
         {
             _config.ReviewBeforeBuild = false;   // Review Before Build now starts off for everyone
@@ -156,6 +159,8 @@ public partial class MainWindow : Window
 
 
         Loaded += (_, _) => { LoadReleaseNotes(); UpdateOneClickState(); Localizer.ApplyAll(); };   // the launcher opens on Home
+        Loaded += (_, _) => SyncLmbGameDir();   // LMB reads its game folder from lmb.toml; refresh it from Settings (MainWindow.Lmb.cs)
+        Loaded += (_, _) => _ = SyncDarnerTagFromLogsAsync();   // Keep DarnerTag aligned with the actual verified darner.exe build (issue #1337)
         if (_runnerRegistry.SkippedProfiles.Count > 0) Loaded += ShowSkippedRunnerProfiles;
         ReadCommandLine(args);   // --play <runner> from a shortcut (MainWindow.CommandLine.cs)
         Loaded += async (_, _) => await AutoCheckUpdateAsync();
@@ -190,7 +195,14 @@ public partial class MainWindow : Window
         Closing += (_, _) => FlushLaunchOptionsSave();
         Closing += (_, _) => PlayTimeCheckpoint();   // a runner still running: its time so far is kept
         Closed += (_, _) => { ThemeService.ThemeChanged -= OnThemeChanged; StopPlayTracking(); };
-        StateChanged += (_, _) => UpdateWindowCaption();
+        StateChanged += (_, _) =>
+        {
+            UpdateWindowCaption();
+            // Leaving the maximized state: a window that started maximized skipped the Loaded
+            // clamp, so fit the restored window now or its resize corners land off-screen.
+            if (_wasMaximized && WindowState == WindowState.Normal) ClampRestoredWindow();
+            _wasMaximized = WindowState == WindowState.Maximized;
+        };
         if (_config.StartMaximized)
         {
             WindowState = WindowState.Maximized;
@@ -312,9 +324,9 @@ public partial class MainWindow : Window
     private bool SaveCustomUrl(string id)
     {
         var (box, status) = CustomUi(id);
-        var url = (box?.Text ?? "").Trim().TrimEnd('/');
-        if (url.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
-            url = url[..^4];
+        var url = CustomGitUrl.Normalize(box?.Text);
+        if (box != null && box.Text != url && url.Length > 0)
+            box.Text = url;
 
         if (url != CustomUrl(id))
         {
@@ -336,7 +348,7 @@ public partial class MainWindow : Window
         if (status != null)
         {
             status.Text = string.IsNullOrWhiteSpace(url)
-                ? "Cleared. This Custom Runner's buttons are disabled until a GitHub URL is set."
+                ? "Cleared. This Custom Runner's buttons are disabled until a Git URL (GitHub, git.gtahub.st, or Radicle) is set."
                 : $"Saved: {url}";
             status.SetResourceReference(TextBlock.ForegroundProperty, string.IsNullOrWhiteSpace(url) ? "Status.WarningVivid" : "Status.SuccessVivid");
         }
@@ -464,6 +476,34 @@ public partial class MainWindow : Window
 
     private void DarnerLog(string msg) => _runnerLogs.Get(RunnerIds.Darner).Write(msg);
 
+    /// <summary>Updates the saved Darner release tag when the installed executable is verified to be a different build.</summary>
+    private void ApplyDetectedDarnerTag(string tag, string expectedExe)
+    {
+        if (!DarnerBuildInfo.IsReleaseTag(tag)) return;
+        if (string.IsNullOrWhiteSpace(expectedExe) || !string.Equals(DarnerExe, expectedExe, StringComparison.OrdinalIgnoreCase)) return;
+        if (string.Equals(_config.DarnerTag, tag, StringComparison.OrdinalIgnoreCase)) return;
+        _config.DarnerTag = tag;
+        _configService.Save(_config);
+        UpdateDarnerState();
+        if (QuickPlayProfile != null && IsDarnerProfile(QuickPlayProfile))
+        {
+            _quickPlayUpdateReady = false;
+            UpdateOneClickState();
+        }
+    }
+
+    private static Task<string?> DetectDarnerTagFromLogsAsync(string exe) =>
+        Task.Run(() => DarnerBuildInfo.TryDetectFromLogs(exe, DarnerBuildInfo.LogDirectories(exe)));
+
+    private async Task SyncDarnerTagFromLogsAsync(bool allowWhileBusy = false)
+    {
+        if ((!allowWhileBusy && _darnerBusy) || !DarnerInstalled) return;
+        var exe = DarnerExe;
+        var detected = await DetectDarnerTagFromLogsAsync(exe);
+        if (detected != null && (allowWhileBusy || !_darnerBusy))
+            ApplyDetectedDarnerTag(detected, exe);
+    }
+
     /// <summary>Reads a JSON answer of the Darner releases API (on the release host).</summary>
     private static async Task<System.Text.Json.JsonElement> GetDarnerApiAsync(string path)
     {
@@ -531,6 +571,7 @@ public partial class MainWindow : Window
     private void DarnerInstall_Click(object sender, RoutedEventArgs e)
     {
         if (!RequireGamePaths()) return;
+        if (!DarnerInstalled && !ConfirmFirstInstallLocation(RunnerIds.Darner)) return;
         DarnerInstallMenu.IsOpen = true;
     }
 
@@ -581,9 +622,17 @@ public partial class MainWindow : Window
 
         // Asked only the first time: later updates reuse the folder darner.exe was saved in.
         string folder;
-        if (!string.IsNullOrWhiteSpace(_config.DarnerFolder) && Directory.Exists(_config.DarnerFolder))
+        if (RunnerInstallPaths.TryGet(RunnerIds.Darner, out var chosenFolder))
         {
-            folder = _config.DarnerFolder;
+            folder = chosenFolder;
+        }
+        else if (!string.IsNullOrWhiteSpace(_config.DarnerFolder) && Directory.Exists(_config.DarnerFolder))
+        {
+            folder = SingleFileInstallFolder(RunnerIds.Darner, DarnerInstallFolder, "darner.exe");
+        }
+        else if (RunnerInstallPaths.HasSharedRoot)
+        {
+            folder = DarnerInstallFolder;
         }
         else
         {
@@ -603,6 +652,16 @@ public partial class MainWindow : Window
 
         // A drive root (C:\) or a folder the launcher cannot write to (Program Files, a protected folder) fails
         // only after the download starts, with "Access to the path ... is denied". Refuse it before anything is downloaded.
+        try
+        {
+            FolderTransfer.CheckPath(folder);
+            Directory.CreateDirectory(folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            LocBox.Show(ex.Message, BuiltInRunners.Darner.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         var folderProblem = DarnerFolderProblem(folder);
         if (folderProblem != null)
         {
@@ -670,6 +729,11 @@ public partial class MainWindow : Window
             _darnerBusy = false;
             UpdateDarnerState();
             if (failure != null) DarnerStatusText.Text = failure;
+            else if (QuickPlayProfile != null && IsDarnerProfile(QuickPlayProfile))
+            {
+                _quickPlayUpdateReady = false;
+                UpdateOneClickState();
+            }
         }
         // The first download opens Runtime, so the DLSS, FSR and controller files can be fetched right away.
         if (failure == null && firstInstall) ShowDarnerRuntimeDialog();
@@ -690,7 +754,7 @@ public partial class MainWindow : Window
         {
             Title = Localizer.T("Choose the darner.exe you added yourself"),
             Filter = "darner.exe|darner.exe",
-            InitialDirectory = Directory.Exists(_config.DarnerFolder) ? _config.DarnerFolder : ""
+            InitialDirectory = Directory.Exists(DarnerInstallFolder) ? DarnerInstallFolder : ""
         };
         if (dlg.ShowDialog(this) != true) return;
 
@@ -708,8 +772,10 @@ public partial class MainWindow : Window
         string? problem = null;
         try
         {
-            using (var fs = File.OpenRead(path))
+            tag = await DetectDarnerTagFromLogsAsync(path) ?? "";
+            if (tag.Length == 0)
             {
+                using var fs = File.OpenRead(path);
                 var hash = Convert.ToHexString(await System.Security.Cryptography.SHA256.HashDataAsync(fs)).ToLowerInvariant();
                 tag = await FindDarnerReleaseByHashAsync(hash) ?? "unknown";
             }
@@ -731,7 +797,7 @@ public partial class MainWindow : Window
         _storage.UsePlayerFolder(RunnerIds.Darner, Path.GetDirectoryName(path)!);
         _config.DarnerTag = tag;
         _configService.Save(_config);
-        if (!File.Exists(Path.Combine(_config.DarnerFolder, "game_scarlett_master.exe")))
+        if (!File.Exists(Path.Combine(DarnerInstallFolder, "game_scarlett_master.exe")))
             LocBox.Show("darner.exe is set. Note: game_scarlett_master.exe was not found in that folder; darner must be in the game's folder.",
                 BuiltInRunners.Darner.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         UpdateDarnerState();
@@ -776,6 +842,7 @@ public partial class MainWindow : Window
         string message;
         try
         {
+            await SyncDarnerTagFromLogsAsync(allowWhileBusy: true);
             var latest = (await GetLatestDarnerAsync()).Tag;
             if (_runnerRegistry.FindProfile(RunnerIds.Darner) is { } darner)
                 UpdatePageRelease(darner, latest);
@@ -807,7 +874,7 @@ public partial class MainWindow : Window
         PlayTimeStart(BuiltInRunners.Darner);
         DarnerLog($"> {exe}");
         HideRunProblem();
-        var diagnosis = new RunDiagnosis(Path.Combine(Path.GetDirectoryName(exe)!, "game_scarlett_master.exe"));
+        var diagnosis = new RunDiagnosis(Path.Combine(SingleFileWorkingFolder(exe), "game_scarlett_master.exe"));
         // "Preload shaders" is for this start only.
         var preload = _preloadOnce;
         _preloadOnce = false;
@@ -824,6 +891,8 @@ public partial class MainWindow : Window
             {
                 DarnerLog(line);
                 diagnosis.Watch(line);
+                if (DarnerBuildInfo.TryParseBuildTag(TerminalText.StripControlSequences(line)) is { } detected)
+                    Dispatcher.BeginInvoke(() => ApplyDetectedDarnerTag(detected, exe));
                 lastShown = null;
                 SetDarnerPrompt("");
             }
@@ -836,7 +905,7 @@ public partial class MainWindow : Window
                 Dispatcher.BeginInvoke(() => RunnerConsole.FocusInputFor(RunnerIds.Darner));
             }
             var code = await ProcessRunner.RunInteractiveAsync(
-                exe, "", Path.GetDirectoryName(exe), Line,
+                exe, "", SingleFileWorkingFolder(exe), Line,
                 send => { _darnerSend = send; },
                 cts.Token,
                 // Current Darner uses DARNER_PRELOAD. Keep the older name for Install old.
@@ -1292,7 +1361,7 @@ public partial class MainWindow : Window
         if (SaveNavButton.IsChecked == true && SaveBackupsTab.IsChecked == true) _ = RefreshSaveBackupPageAsync();
         if (ModsNavButton.IsChecked != true && PortwatchHost?.Content is Controls.PortwatchBrowser browser) browser.Close();
         RuntimeView.Visibility = RuntimeNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        if (RuntimeNavButton.IsChecked == true) _ = RefreshRuntimePageAsync();
+        if (RuntimeNavButton.IsChecked == true) RefreshRunnersPage();
         if (ModsNavButton.IsChecked == true) { RefreshModsPage(); RefreshVictoryModsPage(); }
         if (ModsNavButton.IsChecked == true && ModsServersTab.IsChecked == true) _ = OpenServersPageAsync();   // VI:MP's servers, a tab of Mods
         if (SaveNavButton.IsChecked == true || ModsNavButton.IsChecked == true) RefreshCnfPaths();
@@ -1337,8 +1406,9 @@ public partial class MainWindow : Window
 
         // Larp-AMD is a CNF package, but its launch options (env rows) go to the game like any other runner's.
         bool UsesLaunchOptionsEditor(RunnerProfile profile) =>
-            (profile.Definition.Cnf == null || profile.Definition.Cnf == CnfRunner.Amd)
-            && (DedicatedActionsFor(profile) == null || profile.Id is RunnerIds.Suspect or RunnerIds.Tequila);
+            profile.Id == RunnerIds.Lmb
+            || ((profile.Definition.Cnf == null || profile.Definition.Cnf == CnfRunner.Amd)
+                && (DedicatedActionsFor(profile) == null || profile.Id is RunnerIds.Suspect or RunnerIds.Tequila));
 
         var installed = ActiveExecutableProfiles.Where(RunnerInstalled).ToList();
         if (_runnerRegistry.FindProfile(RunnerIds.Suspect) is { } suspect
@@ -1349,6 +1419,8 @@ public partial class MainWindow : Window
             && TequilaService.IsInstalled
             && installed.All(p => p.Id != RunnerIds.Tequila))
             installed.Add(tequila);
+        if (LmbService.IsInstalled && installed.All(p => p.Id != RunnerIds.Lmb))
+            installed.Add(new RunnerProfile { Id = RunnerIds.Lmb });
         var requested = _launchOptionsTarget;
         _launchOptionsTarget = null;
         // Quick Play and a card's settings button can both target an uninstalled runner.
@@ -2036,12 +2108,30 @@ public partial class MainWindow : Window
         if (RootGrid != null) RootGrid.LayoutTransform = new System.Windows.Media.ScaleTransform(pct / 100, pct / 100);
     }
 
-    /// <summary>The default 1600x900 window is taller than a 4K TV at 300% (about 1280x720 points): fit it to the work area.</summary>
+    /// <summary>The default 1600x900 window is taller than a 4K TV at 300% (about 1280x720 points): fit it to the work area.
+    /// A maximized window is skipped: its Width/Height are the maximized bounds, and writing those
+    /// into the window would make it restore at the size of the whole screen.</summary>
     private void ClampWindowToScreen()
     {
+        if (WindowState == WindowState.Maximized) return;
         var area = SystemParameters.WorkArea;
         if (Width > area.Width) Width = area.Width;
         if (Height > area.Height) Height = area.Height;
+    }
+
+    private bool _wasMaximized;
+
+    /// <summary>Leaving the maximized state: keep the restored window inside the work area. Its
+    /// restore placement can push the resize corners past the screen edge, leaving them unreachable.</summary>
+    private void ClampRestoredWindow()
+    {
+        ClampWindowToScreen();   // WindowState is Normal here, so the size clamp applies
+        var area = SystemParameters.WorkArea;
+        if (double.IsNaN(Left) || double.IsNaN(Top)) return;
+        if (Left + Width > area.Right) Left = Math.Max(area.Left, area.Right - Width);
+        if (Top + Height > area.Bottom) Top = Math.Max(area.Top, area.Bottom - Height);
+        if (Left < area.Left) Left = area.Left;
+        if (Top < area.Top) Top = area.Top;
     }
 
     private void Language_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -2648,10 +2738,39 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFolderDialog { Title = Localizer.T("Select the game folder") };
         if (dlg.ShowDialog(dialogOwner) != true) return;
+        var folder = dlg.FolderName;
+
+        const string gameConfigFile = "microsoft_gameconfig.bin";
+        if (!File.Exists(Path.Combine(folder, gameConfigFile)))
+        {
+            var gameSub = Path.Combine(folder, "game");
+            if (Directory.Exists(gameSub) && File.Exists(Path.Combine(gameSub, gameConfigFile)))
+            {
+                folder = gameSub;
+                LocBox.Show(dialogOwner,
+                    $"Found {gameConfigFile} inside the \"game\" subfolder. Automatically selected:\n\n{folder}",
+                    "Game Folder", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                LocBox.Show(dialogOwner,
+                    "Wrong folder selected.\n\nPlease select the folder that contains microsoft_gameconfig.bin, anim.rpf, audio.rpf, and the \"data\" and \"pack\" folders.",
+                    "Game Folder", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+        }
+
+        if (!File.Exists(Path.Combine(folder, "game_scarlett_master.exe")))
+        {
+            LocBox.Show(dialogOwner,
+                "game_scarlett_master.exe was not found in the selected folder.\n\ngame_scarlett_master.exe must be inside this folder. On the page where you downloaded the game, scroll to the bottom and download \"Early_xmas\".",
+                "Game Folder", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
         // The folder has the game in it: its exe is selected too, unless one inside this folder already is.
-        var exe = GamePaths.Problem(dlg.FolderName, _config.GameExe) == null ? _config.GameExe
-            : GameFinder.ExeIn(dlg.FolderName) ?? _config.GameExe;
-        SaveGamePaths(dlg.FolderName, exe);
+        var exe = GamePaths.Problem(folder, _config.GameExe) == null ? _config.GameExe
+            : GameFinder.ExeIn(folder) ?? _config.GameExe;
+        SaveGamePaths(folder, exe);
     }
 
     private void BrowseExe_Click(object sender, RoutedEventArgs e) => ChooseGameExe(this);
@@ -2715,6 +2834,7 @@ public partial class MainWindow : Window
         _configService.Save(_config);
         UpdateOneClickState();
         UpdateMissingPathsBanner();
+        SyncLmbGameDir();
     }
 
     private async void Launch_Click(object sender, RoutedEventArgs e)

@@ -45,7 +45,7 @@ public partial class MainWindow
         MoreAppSlotsCheckButton.IsEnabled = !_masBusy;
         MoreAppSlotsDeleteButton.IsEnabled = !_masBusy && installed.Count > 0;
         MoreAppSlotsStatusText.Text = _masBusy ? "Working..."
-            : installed.Count == 0 ? "Not installed."
+            : installed.Count == 0 ? "Not installed for any runner."
             : "Installed for: " + string.Join(", ", installed.Select(r => r.T.Runner.Title))
               + (_masLatestTag != null ? $"  (Latest: {_masLatestTag})" : "");
     }

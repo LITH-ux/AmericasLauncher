@@ -105,3 +105,52 @@ the catalog. A custom runner can also be called Darner, so both
 `card.Title == "Darner"` and `card.Title == BuiltInRunners.Darner.Title` can
 select the wrong card. Use `card.Definition.Id == RunnerIds.Darner` for this
 decision and `card.Title` for the label.
+
+## Choosing installation folders
+
+Open **Settings > Custom Directories > Manage runner locations**, or choose
+**Install location** on a runner card. Select the runner and, where applicable,
+its source or release method. Bogdy has separate AMD and NVIDIA locations.
+Enter a full folder path or browse to one. Selecting the shared Runners folder
+offers the runner-specific folder inside it. For a shared parent with any other
+name, select **Selected folder is a shared parent for runners**. Confirm the displayed path to use
+it. Saving a location leaves files where they are. Use Move existing to move
+an installation. A new installation needs an empty
+folder, except that single-file runners can use a game folder.
+
+To install a retired runner such as MiniXS, enable **Show retired runners in Other Runners**
+under Custom Directories. The default list retains the 3.6.11 retirement choices.
+
+The location dialog searches available drives and the usual application data
+folders in the background. It skips inaccessible, hidden, system and linked
+directories and limits search depth. Select a matching result to use it.
+A checkout's Git origin and a release's recorded repository help distinguish
+builds with identical executable names. Unrecorded copies may still need
+manual confirmation. A folder can also be entered directly when search misses it.
+
+Locations are saved per runner and installation method. Existing installations
+are left in place. Adopting a copy permits future updates to change its files,
+and protects the selected folder from launcher removal. For relocated AMD Bogdy
+packages, the launcher adjusts the package script's hardcoded data paths when
+needed. Other runners may keep saves or settings in their own data folders.
+
+The configured Runners Folder supplies a separate child for each runner, including
+single-file runners. A runner supporting both source and release installs uses
+`<runner>/source` and `<runner>/release`; a single-method runner uses `<runner>`.
+Existing matching installations at legacy locations
+are retained as overrides. Changing the default also retains detected installations
+at their previous paths until the player moves or reselects them.
+
+For Bogdy, Suspect, Coroq, Tequila and supported profile installations, **Move existing**
+copies the dedicated runner folder to an empty destination, saves the new location
+and then removes the original.
+Shared saves, linked folders and overlapping runner or game folders are protected.
+Other supported runners retain their existing move actions.
+Removing an override leaves files where they are and restores the previous
+configured or default path. The shared runners directory continues to control
+the source and release defaults it controlled previously.
+
+The location resolver is in [RunnerInstallPaths](../../src/AmericasLauncher/Services/RunnerInstallPaths.cs).
+When adding a dedicated installer, add its layout and detection markers to
+[RunnerLocationCatalog](../../src/AmericasLauncher/Services/RunnerLocationCatalog.cs)
+and resolve its installation root through the same service.

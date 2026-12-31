@@ -201,6 +201,10 @@ public static class HardwareDetect
     }
 
     /// <summary>Discrete beats UMA first, then DXR 1.1 + Enhanced Barriers, then the larger memory pool.</summary>
+    public static bool IsRtx50(GpuInfo gpu) =>
+        gpu.Family == GpuFamily.Nvidia
+        && (InRange(gpu.DeviceId, 0x2B00, 0x2FFF) || gpu.Name.Contains("RTX 50", StringComparison.OrdinalIgnoreCase));
+
     public static bool BetterAdapter(GpuInfo cand, GpuInfo cur, long osRamMb)
     {
         bool candReady = cand.Dxr11 && cand.EnhancedBarriers;

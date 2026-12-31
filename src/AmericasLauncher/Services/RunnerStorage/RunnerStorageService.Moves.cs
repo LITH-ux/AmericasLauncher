@@ -46,6 +46,7 @@ internal sealed partial class RunnerStorageService
     private bool ApplyMovedLocation(MovePlan plan)
     {
         var target = plan.Destination;
+        if (RunnerInstallPaths.TryGet(plan.RunnerId, out _)) SetInstallFolder(plan.RunnerId, target);
         switch (plan.RunnerId)
         {
             case RunnerIds.Darner:

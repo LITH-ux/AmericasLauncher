@@ -28,7 +28,8 @@ public static class CoroqService
     }
 
     public static string Dir =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "coroq");
+        RunnerInstallPaths.ResolveDedicated(Models.RunnerIds.Coroq,
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "coroq"));
 
     public static string EngineExe => Path.Combine(Dir, "native", "coroq-engine.exe");
 

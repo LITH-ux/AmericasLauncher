@@ -110,8 +110,9 @@ internal static partial class StorageChecks
     internal static async Task CoolStart()
     {
         using var f = new StorageFixture();
+        f.Storage.SetRunnersRoot("");
         var pipeline = f.Put(f.At("pipeline", "file"));
-        var cnf = f.CommunityFolder;
+        var cnf = f.At("home", "CNF-Larp-Community");
         var exe = f.Put(Path.Combine(cnf, "bin", "larp.exe"));
         f.Put(Path.Combine(cnf, "series-x.cmd"));
         var cnfSave = f.Put(Path.Combine(cnf, "data", "title", "saves", "slot"));

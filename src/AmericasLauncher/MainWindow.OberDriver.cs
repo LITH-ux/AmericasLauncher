@@ -57,14 +57,14 @@ public partial class MainWindow
         var tags = rows.Select(r => r.Tag).Distinct().ToList();
         var hasUpdate = _oberLatestTag != null && rows.Any(r => !string.Equals(r.Tag, _oberLatestTag, StringComparison.OrdinalIgnoreCase));
 
-        OberDriverRunnersText.Text = installed.Count == 0 ? "Not installed" : string.Join(", ", installed);
+        OberDriverRunnersText.Text = installed.Count == 0 ? "Not installed for any runner." : string.Join(", ", installed);
         OberDriverInstallButton.IsEnabled = !_oberBusy;
         OberDriverCheckButton.IsEnabled = !_oberBusy;
         OberDriverDeleteButton.IsEnabled = !_oberBusy && installed.Count > 0;
 
         string status;
         if (_oberBusy) status = "Working...";
-        else if (installed.Count == 0) status = _oberLatestTag == null ? "Not installed." : $"Not installed. Latest version: {_oberLatestTag}.";
+        else if (installed.Count == 0) status = _oberLatestTag == null ? "Not installed for any runner." : $"Not installed for any runner. Latest version: {_oberLatestTag}.";
         else
         {
             var v = tags.Count == 1 ? tags[0] : "different versions";

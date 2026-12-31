@@ -15,7 +15,15 @@ public static class Paths
     public static readonly string DataHome = IsPortable
         ? Path.Combine(LauncherUpdateService.InstallDir, PortableFolder)
         : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-    public static readonly string Root = RunnerPackage.RealFolder(Path.Combine(DataHome, "AmericasLauncher"));
+    // Older portable installations stored config.json directly in LauncherData.
+    // Continue using that directory when moving the executable out of the game folder.
+    internal static string PortableRoot(string dataHome)
+    {
+        var nested = Path.Combine(dataHome, "AmericasLauncher");
+        return !File.Exists(Path.Combine(nested, "config.json")) && File.Exists(Path.Combine(dataHome, "config.json"))
+            ? dataHome : nested;
+    }
+    public static readonly string Root = RunnerPackage.RealFolder(IsPortable ? PortableRoot(DataHome) : Path.Combine(DataHome, "AmericasLauncher"));
 
     public static string ConfigFile => Path.Combine(Root, "config.json");
 }

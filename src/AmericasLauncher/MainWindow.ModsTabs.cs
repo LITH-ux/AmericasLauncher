@@ -9,10 +9,12 @@ public partial class MainWindow
 {
     private void ModsTab_Checked(object sender, RoutedEventArgs e)
     {
-        if (ModsInstallerPanel == null || ModsFoldersPanel == null || ModsServersPanel == null) return;   // still loading
+        if (ModsInstallerPanel == null || ModsRunnersPanel == null || ModsFoldersPanel == null || ModsServersPanel == null) return;   // still loading
         ModsInstallerPanel.Visibility = ModsInstallerTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ModsRunnersPanel.Visibility = ModsRunnersTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ModsFoldersPanel.Visibility = ModsFoldersTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ModsServersPanel.Visibility = ModsServersTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (ModsRunnersTab.IsChecked == true) RefreshModsRunnersTab();
         if (ModsServersTab.IsChecked == true && ReferenceEquals(sender, ModsServersTab)) _ = OpenServersPageAsync();
         if (Services.Localizer.Translating) Services.Localizer.ApplyAll();
     }
@@ -28,8 +30,10 @@ public partial class MainWindow
             (ModGroupMultiplayerTab, ModGroupMultiplayer),
         ];
         var all = ReferenceEquals(sender, ModGroupAllTab);
-        foreach (var (tab, group) in groups)
-            group.Visibility = all || ReferenceEquals(sender, tab) ? Visibility.Visible : Visibility.Collapsed;
+        if (ModGroupAllTab?.IsChecked == true)
+            ApplyModGroupLayout(all: true);
+        else
+            ApplyModGroupLayout(all: false);
         ModsListScroll.ScrollToTop();
         foreach (var (tab, group) in groups)
         {
@@ -40,19 +44,20 @@ public partial class MainWindow
         if (Services.Localizer.Translating) Services.Localizer.ApplyAll();
     }
 
+    private (FrameworkElement Pick, FrameworkElement Detail)[] ModPickDetailMap() =>
+    [
+        (ModPickWorldSmith, ModDetailWorldSmith), (ModPickExitGame, ModDetailExitGame), (ModPickTrueKeys, ModDetailTrueKeys), (ModPickMenyoo, ModDetailMenyoo),
+        (ModPickRadio, ModDetailRadio), (ModPickModmee, ModDetailModmee), (ModPickAchievements, ModDetailAchievements), (ModPickKerosene, ModDetailKerosene), (ModPickVise, ModDetailVise), (ModPickOberDriver, ModDetailOberDriver), (ModPickViceNet, ModDetailViceNet), (ModPickExtendedShops, ModDetailExtendedShops), (ModPickViceHustling, ModDetailViceHustling), (ModPickMoreAppSlots, ModDetailMoreAppSlots), (ModPickDiscordPhoneApp, ModDetailDiscordPhoneApp), (ModPickViEmotes, ModDetailViEmotes), (ModPickRealisticGuns, ModDetailRealisticGuns), (ModPickCarSutra, ModDetailCarSutra), (ModPickAutoIndicators, ModDetailAutoIndicators), (ModPickTennisAnyone, ModDetailTennisAnyone), (ModPickLeonidaPatrol, ModDetailLeonidaPatrol), (ModPickGtoZombie, ModDetailGtoZombie), (ModPickLeonidaOutfitters, ModDetailLeonidaOutfitters), (ModPickLocalInteractive, ModDetailLocalInteractive), (ModPickImmersiveLights, ModDetailImmersiveLights), (ModPickRadioVolume, ModDetailRadioVolume), (ModPickRealisticDamage, ModDetailRealisticDamage),
+        (ModPickVarIable, ModDetailVarIable), (ModPickVimp, ModDetailVimp), (ModPickLeonida, ModDetailLeonida),
+        (ModPickPandaMart, ModDetailPandaMart), (ModPickJfPcNativeControls, ModDetailJfPcNativeControls), (ModPickSkipInputs, ModDetailSkipInputs), (ModPickViceX, ModDetailViceX), (ModPickX3Gps, ModDetailX3Gps),
+        (ModPickAuxVi, ModDetailAuxVi),
+        (ModPickMk, ModDetailMk), (ModPickHero, ModDetailHero), (ModPickLogos, ModDetailLogos), (ModPickMiami, ModDetailMiami), (ModPickBrands, ModDetailBrands), (ModPickGlare, ModDetailGlare), (ModPickSnow, ModDetailSnow), (ModPickInferno, ModDetailInferno), (ModPickGarages, ModDetailGarages), (ModPickHelpMe, ModDetailHelpMe), (ModPickIPhone, ModDetailIPhone), (ModPickLiving, ModDetailLiving), (ModPickVr, ModDetailVr), (ModPickSawgrass, ModDetailSawgrass),
+    ];
+
     private void ModPick_Checked(object sender, RoutedEventArgs e)
     {
         if (ModDetailKerosene == null) return;   // still loading
-        (FrameworkElement Pick, FrameworkElement Detail)[] mods =
-        [
-            (ModPickWorldSmith, ModDetailWorldSmith), (ModPickExitGame, ModDetailExitGame), (ModPickTrueKeys, ModDetailTrueKeys), (ModPickMenyoo, ModDetailMenyoo),
-            (ModPickRadio, ModDetailRadio), (ModPickModmee, ModDetailModmee), (ModPickAchievements, ModDetailAchievements), (ModPickKerosene, ModDetailKerosene), (ModPickVise, ModDetailVise), (ModPickOberDriver, ModDetailOberDriver), (ModPickViceNet, ModDetailViceNet), (ModPickExtendedShops, ModDetailExtendedShops), (ModPickViceHustling, ModDetailViceHustling), (ModPickMoreAppSlots, ModDetailMoreAppSlots), (ModPickDiscordPhoneApp, ModDetailDiscordPhoneApp), (ModPickViEmotes, ModDetailViEmotes), (ModPickAutoIndicators, ModDetailAutoIndicators), (ModPickImmersiveLights, ModDetailImmersiveLights), (ModPickRadioVolume, ModDetailRadioVolume), (ModPickRealisticDamage, ModDetailRealisticDamage),
-            (ModPickVarIable, ModDetailVarIable), (ModPickVimp, ModDetailVimp), (ModPickLeonida, ModDetailLeonida),
-            (ModPickPandaMart, ModDetailPandaMart), (ModPickJfPcNativeControls, ModDetailJfPcNativeControls), (ModPickSkipInputs, ModDetailSkipInputs), (ModPickViceX, ModDetailViceX), (ModPickX3Gps, ModDetailX3Gps),
-            (ModPickAuxVi, ModDetailAuxVi),
-            (ModPickMk, ModDetailMk), (ModPickHero, ModDetailHero), (ModPickLogos, ModDetailLogos), (ModPickMiami, ModDetailMiami), (ModPickBrands, ModDetailBrands), (ModPickGlare, ModDetailGlare), (ModPickSnow, ModDetailSnow), (ModPickInferno, ModDetailInferno), (ModPickGarages, ModDetailGarages), (ModPickHelpMe, ModDetailHelpMe), (ModPickIPhone, ModDetailIPhone), (ModPickLiving, ModDetailLiving), (ModPickVr, ModDetailVr), (ModPickSawgrass, ModDetailSawgrass),
-        ];
-        foreach (var (pick, detail) in mods)
+        foreach (var (pick, detail) in ModPickDetailMap())
             detail.Visibility = ReferenceEquals(pick, sender) ? Visibility.Visible : Visibility.Collapsed;
         if (Services.Localizer.Translating) Services.Localizer.ApplyAll();
     }

@@ -51,7 +51,8 @@ public static class LmbProcess
     /// Runs an exe directly, with each argument passed as it is (JSON with quotes included). Used for larp-launcher.exe,
     /// whose --hardware value is JSON that a cmd script would break.
     /// </summary>
-    public static Task<int> RunExeAsync(string exe, IReadOnlyList<string> arguments, string workDir, Action<string> log, string? pauseMessage)
+    public static Task<int> RunExeAsync(string exe, IReadOnlyList<string> arguments, string workDir, Action<string> log, string? pauseMessage,
+        IReadOnlyDictionary<string, string>? environment = null)
     {
         var psi = new ProcessStartInfo(exe)
         {
@@ -65,6 +66,14 @@ public static class LmbProcess
             StandardErrorEncoding = Encoding.UTF8,
         };
         foreach (var argument in arguments) psi.ArgumentList.Add(argument);
+        if (environment != null)
+        {
+            foreach (var (name, value) in environment)
+            {
+                if (value.Length == 0) psi.Environment.Remove(name);
+                else psi.Environment[name] = value;
+            }
+        }
         return RunProcessAsync(psi, log, pauseMessage);
     }
 

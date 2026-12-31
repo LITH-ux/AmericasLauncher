@@ -55,7 +55,7 @@ public partial class MainWindow
         ExtendedShopsCheckButton.IsEnabled = !_extShopsBusy;
         ExtendedShopsDeleteButton.IsEnabled = !_extShopsBusy && installed.Count > 0;
         ExtendedShopsStatusText.Text = _extShopsBusy ? "Working..."
-            : installed.Count == 0 ? "Not installed."
+            : installed.Count == 0 ? "Not installed for any runner."
             : "Installed for: " + string.Join(", ", installed.Select(r => r.T.Runner.Title))
               + (_extShopsLatestTag != null ? $"  (Latest: {_extShopsLatestTag})" : "");
     }

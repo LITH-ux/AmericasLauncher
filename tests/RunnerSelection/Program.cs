@@ -179,11 +179,11 @@ static void CheckSetupOrder()
             Check(cards.Single(card => card.RunnerId == RunnerRegistry.CnfId(runner)) == registry.CnfCard(runner),
                 $"Setup lost or copied the {runner} panel.");
         Check(cards.Count(card => card == registry.LmbCard) == 1, "Setup lost or duplicated LMB.");
-        Check(cards.All(card => card.RunnerId != "kovak"), "Setup exposed a retired runner.");
+        Check(cards.All(card => card.RunnerId is not ("kovak" or "minixs" or "foxhound")), "Setup exposed a retired runner.");
     }
-    Check(Configured(quick).SequenceEqual(["minixs", "hand-edited", "vodka", "darner"]),
+    Check(Configured(quick).SequenceEqual(["hand-edited", "vodka", "darner"]),
         "Quick Play changed profile order or exposed a runner without setup.");
-    Check(Configured(steam).SequenceEqual(["minixs", "custom2", "hand-edited", "foxhound", "vodka", "darner"]),
+    Check(Configured(steam).SequenceEqual(["custom2", "hand-edited", "vodka", "darner"]),
         "Steam lost, duplicated or reordered configured profiles.");
 }
 

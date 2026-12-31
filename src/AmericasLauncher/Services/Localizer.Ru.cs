@@ -5,6 +5,11 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string RuData = """
+No install folder is available for this selection. ||| Для этого выбора нет доступной папки установки.
+Folders found for {0} ||| Найденные папки для {0}
+Searching for {0} folders on this PC… ||| Поиск папок для {0} на этом компьютере…
+No {0} folders were found. Enter a path above or select Browse. ||| Папки для {0} не найдены. Введите путь выше или выберите «Обзор».
+Select a folder for {0}, or enter a path above. ||| Выберите папку для {0} или введите путь выше.
 Actions ||| Действия
 Updates ||| Обновления
 Check for all updates ||| Проверить все сборки
@@ -1093,13 +1098,13 @@ soon ||| скоро
 Update Available ||| Доступно обновление
 Launcher Language ||| Язык лаунчера
 Show Runners Name: ON ||| Показывать имя раннера: ON
-Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| Показывает название раннера в Discord, пока запущена игра. Выключите, чтобы показывать только GTA VI.
+Show the runner's name on Discord while a game is running. Turn this off to only show Game Name. ||| Показывает название раннера в Discord, пока запущена игра. Выключите, чтобы показывать только Game Name.
 Pipeline / shared cache for CNF ||| Pipeline / общий кэш для CNF
 Pipeline / shared cache for Original CNF ||| Pipeline / общий кэш для Original CNF
 Pipeline / shared cache for Larpcity ||| Pipeline / общий кэш для Larpcity
 Pipeline / shared cache for Larp-AMD ||| Pipeline / общий кэш для Larp-AMD
 Show your Americas Launcher status on Discord while the launcher is open. ||| Показывать статус Americas Launcher в Discord, пока лаунчер открыт.
-Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| Показывать название активной сборки в Discord во время игры. Выключите, чтобы отображать только GTA VI.
+Show the active build name on Discord while a game is running. Turn this off to only show Game Name. ||| Показывать название активной сборки в Discord во время игры. Выключите, чтобы отображать только Game Name.
 If Windows Security flags Original CNF, keep the file blocked. Check the download source and ask the runner’s maintainers to review the alert before running it. ||| Если «Безопасность Windows» выдаёт предупреждение об Original CNF, оставьте файл заблокированным. Проверьте источник загрузки и перед запуском попросите разработчиков раннера изучить предупреждение.
 Mods for CNF may not work yet. This has not been tested. ||| Моды для CNF могут пока не работать. Это не проверено.
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\CNF-Larp\mods. Лаунчер создаст папку, если её нет. Папку здесь изменить нельзя.
@@ -2501,7 +2506,7 @@ Update now ||| Обновить сейчас
 VIctory - Bogdy ||| VIctory - Bogdy
 Version: - ||| Версия: -
 ViceX ||| ViceX
-ViceX is a free story mode trainer for GTA VI: 438 options in 12 languages, no telemetry. Press ||| ViceX — бесплатный трейнер для сюжетного режима GTA VI: 438 опций на 12 языках, без телеметрии. Нажмите
+ViceX is a free story mode trainer for the game: 438 options in 12 languages, no telemetry. Press ||| ViceX — бесплатный трейнер для сюжетного режима the game: 438 опций на 12 языках, без телеметрии. Нажмите
 in the game to open the menu. ||| в игре, чтобы открыть меню.
 Vise Mod ||| Vise Mod
 Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod — расширитель скриптов, на котором работают меню трейнера, скрипты Luau и многие моды. Откройте меню трейнера в игре клавишей
@@ -2729,7 +2734,7 @@ Could not check or update: ||| Не удалось проверить или о�
 All installed mods are up to date. ||| Все установленные моды обновлены.
 Music in the game's radio ||| Музыка в игровом радио
 AI NPCs (VISE plugin) ||| ИИ NPC (плагин VISE)
-AI NPCs for GTA VI story mode ||| ИИ NPC для сюжетного режима GTA VI
+AI NPCs for story mode ||| ИИ NPC для сюжетного режима the game
 ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET — это плагин VISE. Сначала необходимо установить Vise Mod в раннер.
 NPC styles in shops ||| Стили NPC в магазинах
 NPC styles and clothes in shops ||| Стили и одежда NPC в магазинах
@@ -2747,5 +2752,35 @@ Classic (3.x) | Native ||| Классический (3.x) | Нативный
 Suspect is not installed. Click Install first. ||| Suspect не установлен. Сначала нажмите «Установить».
 Use Suspect Classic (3.x) ||| Использовать Suspect Classic (3.x)
 Use Suspect Native ||| Использовать Suspect Native
+Manage installed runners, disk usage, cache/pipeline folders, and move locations. ||| Управление установленными раннерами, занятым местом, папками кэша/пайплайнов и расположением.
+No runners are installed yet. Install a runner on the Launch Game page first. ||| Раннеры ещё не установлены. Сначала установите раннер на странице Launch Game.
+Installed runners and the mods currently found in each one. Click a launcher mod to jump to its card. ||| Установленные раннеры и найденные моды. Нажмите на мод, чтобы перейти к его карточке.
+Total runner size ||| Общий размер раннера
+Cache / Pipeline size ||| Размер кэша / пайплайнов
+Clear Cache/Pipeline ||| Очистить кэш/пайплайны
+Uninstall Runner ||| Удалить раннер
+Calculating... ||| Вычисление...
+No mods installed for this runner yet. ||| Для этого раннера пока нет установленных модов.
+No mods ||| Нет модов
+1 mod ||| 1 мод
+Soon ||| Скоро
+Add runner to Shared saves ||| Добавить раннер в общие сохранения
+Choose a runner to join Shared saves: ||| Выберите раннер для общих сохранений:
+All runners with saves for this game are already using Shared saves. ||| Все раннеры с сохранениями уже используют общие сохранения.
+Choose a save from Backup History or Shared Saves: ||| Выберите сохранение из истории или общих сохранений:
+No runners are installed yet. Install a runner first. ||| Раннеры ещё не установлены. Сначала установите раннер.
+Display & Upscaling ||| Экран и масштабирование
+Latency & World ||| Задержка и мир
+Latency, Ray Tracing & World ||| Задержка, трассировка лучей и мир
+Post-Processing & Features ||| Постобработка и функции
+Features, Post-Processing & DLC ||| Функции, постобработка и DLC
+Open settings.ini ||| Открыть settings.ini
+Nvidia Shader Heap ||| Nvidia Shader Heap
+DLC: Ultimate Edition ||| DLC: Ultimate Edition
+DLC: Vice City Pack ||| DLC: Vice City Pack
+Uninstall runtime ||| Удалить runtime
+Download Game ||| Скачать игру
+Check setup ||| Проверить настройку
+Like ||| Нравится
 """;
 }

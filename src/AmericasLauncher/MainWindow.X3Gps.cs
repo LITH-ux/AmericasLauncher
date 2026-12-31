@@ -158,5 +158,6 @@ public partial class MainWindow
         var installed = _x3Gps.Installed();
         var names = X3GpsTargets().Where(t => installed.ContainsKey(t.Runner.Id)).Select(t => $"{t.Runner.Title} ({installed[t.Runner.Id]})").ToList();
         X3GpsRunnersText.Text = names.Count == 0 ? "Not installed for any runner." : "Installed for " + string.Join(", ", names);
+        if (X3GpsDeleteButton != null) X3GpsDeleteButton.IsEnabled = names.Count > 0;
     }
 }

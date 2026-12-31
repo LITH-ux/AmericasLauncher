@@ -87,6 +87,7 @@ public partial class MainWindow
     private async void ReVIctoryInstallLast_Click(object sender, RoutedEventArgs e)
     {
         ReVIctoryInstallMenu.IsOpen = false;
+        if (!ReVIctoryInstalled && !ConfirmFirstInstallLocation(RunnerIds.ReVictory)) return;
         await ReVIctoryInstallAsync(null, null);
     }
 
@@ -151,13 +152,24 @@ public partial class MainWindow
     private async Task ReVIctoryInstallAsync(string? releaseTag, string? downloadUrl)
     {
         if (_reviBusy || _reviRunning) return;
-        if (string.IsNullOrWhiteSpace(_config.GameFolder) || !Directory.Exists(_config.GameFolder))
+        string ResolveInstallFolder() => SingleFileInstallFolder(RunnerIds.ReVictory,
+            !string.IsNullOrWhiteSpace(ReVictoryInstallFolder) ? ReVictoryInstallFolder : _config.GameFolder, "victory.exe");
+        var folder = ResolveInstallFolder();
+        if (string.IsNullOrWhiteSpace(folder))
         {
-            LocBox.Show("Set the Game Folder in Settings first. victory.exe is downloaded into it.", BuiltInRunners.ReVictory.Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            LocBox.Show("Choose an install location or set the Game Folder in Settings.", BuiltInRunners.ReVictory.Title, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-
-        var folder = _config.GameFolder;
+        try
+        {
+            FolderTransfer.CheckPath(folder);
+            Directory.CreateDirectory(folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            LocBox.Show(ex.Message, BuiltInRunners.ReVictory.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         var target = Path.Combine(folder, ReVIctoryExeName);
         var previous = (_config.ReVIctoryFolder, _config.ReVIctoryTag, _config.LauncherInstalledReVIctoryExe);
         _reviBusy = true;
@@ -170,7 +182,8 @@ public partial class MainWindow
             else (tag, url) = (releaseTag, downloadUrl);
 
             await RunnerExecutable.InstallAsync(DownloadHttp, url, target,
-                () => folder == _config.GameFolder && previous == (_config.ReVIctoryFolder, _config.ReVIctoryTag, _config.LauncherInstalledReVIctoryExe)
+                () => folder == ResolveInstallFolder()
+                    && previous == (_config.ReVIctoryFolder, _config.ReVIctoryTag, _config.LauncherInstalledReVIctoryExe)
                     && !_reviRunning && IsRunnerDestination(target),
                 () =>
                 {
@@ -239,9 +252,9 @@ public partial class MainWindow
             const string args = "";
             ReVIctoryLog($"> {exe} {args}".TrimEnd());
             HideRunProblem();
-            var diagnosis = new RunDiagnosis(Path.Combine(Path.GetDirectoryName(exe)!, "game_scarlett_master.exe"));
+            var diagnosis = new RunDiagnosis(Path.Combine(SingleFileWorkingFolder(exe), "game_scarlett_master.exe"));
             var code = await ProcessRunner.RunInteractiveAsync(
-                exe, args, Path.GetDirectoryName(exe), line => { ReVIctoryLog(line); diagnosis.Watch(line); },
+                exe, args, SingleFileWorkingFolder(exe), line => { ReVIctoryLog(line); diagnosis.Watch(line); },
                 send => { _reviSend = send; },
                 cts.Token);
             _reviNote = $"victory.exe exited with code {code}.";
@@ -281,7 +294,7 @@ public partial class MainWindow
         {
             Title = Localizer.T("Choose the victory.exe you added yourself"),
             Filter = "victory.exe|victory.exe",
-            InitialDirectory = Directory.Exists(_config.ReVIctoryFolder) ? _config.ReVIctoryFolder : ""
+            InitialDirectory = Directory.Exists(ReVictoryInstallFolder) ? ReVictoryInstallFolder : ""
         };
         if (dlg.ShowDialog(this) != true) return;
         var path = dlg.FileName;

@@ -68,7 +68,9 @@ public partial class MainWindow
             RunnerSource(runner, FindSavesFolderIn(data), data);
 
         var victory = Path.Combine(VictoryBasedHome(), "data");
-        var bogdyData = RuntimeBogdyProfile() is { } bogdy ? VodkaDataHome(bogdy) : null;
+        var bogdyData = BogdyPackage.IsDeluxeInstalled()
+            ? BogdyPackage.DeluxeDataRoot
+            : (RuntimeBogdyProfile() is { } bogdy ? VodkaDataHome(bogdy) : null) ?? Path.Combine(BogdyPackage.Root, "data");
         var redirectedVodka = RedirectedVodkaRoot(RuntimeVodkaProfile());
         var vodka = redirectedVodka ?? VodkaDataHome();
         return
@@ -78,8 +80,8 @@ public partial class MainWindow
             RunnerSource(BuiltInRunners.Vodka, VodkaSavesFolder(), vodka ?? "Vodka's data folder (not set)", redirectedVodka != null),
             DataFolderSource(BuiltInRunners.VodkaRdna, FamilyDataFolder(RunnerIds.VodkaRdna)),
             DataFolderSource(BuiltInRunners.VodkaContinued, Path.Combine(RunnerService.VodkaContinuedRoot, "data")),
-            // Bogdy is started with its own profile, so its data folder is the one that profile passes to the game.
-            DataFolderSource(BuiltInRunners.Bogdy, bogdyData ?? Path.Combine(BogdyPackage.Root, "data")),
+            // Bogdy AMD (V3.2 DELUXE+ uses deluxe\data; older uses data) and NVIDIA (v1.1+ uses VIctoryBogdy-NVIDIA\nativa\data) stay separate.
+            DataFolderSource(BuiltInRunners.Bogdy, bogdyData),
             DataFolderSource(BuiltInRunners.Lmb, Path.Combine(LmbService.Root, "data")),
             DataFolderSource(BuiltInRunners.ReVictory, Path.Combine(ReVIctoryLocalFolder, "data")),
             DataFolderSource(BuiltInRunners.CnfOriginal, Path.Combine(CnfOriginalFolder, "data")),
@@ -88,16 +90,23 @@ public partial class MainWindow
             DataFolderSource(BuiltInRunners.CnfGimzzy, Path.Combine(GimzzyDataRoot, "data")),
             DataFolderSource(BuiltInRunners.Tequila, TequilaService.DataDir),
             DataFolderSource(BuiltInRunners.Coroq, Path.Combine(CoroqService.Dir, "data")),
+            DataFolderSource(BuiltInRunners.WingVIn, WingVInService.SavesDir),
             SuspectSaveSource("Suspect Classic", native: false),
             SuspectSaveSource("Suspect Native", native: true),
+            new("VIctory - Bogdy (NVIDIA)", FindSavesFolderIn(BogdyPackage.DataRootFor(nvidia: true)), BogdyPackage.DataRootFor(nvidia: true), false),
         ];
     }
 
-    private static BackupSource SuspectSaveSource(string label, bool native)
+    private BackupSource SuspectSaveSource(string label, bool native)
     {
+        if (!native)
+        {
+            var data = SuspectClassicDataDir();
+            return new(label, FindSavesFolderIn(data), data, false);
+        }
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var altData = Path.Combine(local, native ? "suspect-native" : "suspect-classic", "data");
-        var pkgData = Path.Combine(native ? SuspectPackage.NativeDir : SuspectPackage.ClassicDir, "data");
+        var altData = Path.Combine(local, "suspect-native", "data");
+        var pkgData = Path.Combine(SuspectPackage.NativeDir, "data");
         var altSaves = FindSavesFolderIn(altData);
         if (altSaves != null) return new(label, altSaves, altData, false);
         var pkgSaves = FindSavesFolderIn(pkgData);

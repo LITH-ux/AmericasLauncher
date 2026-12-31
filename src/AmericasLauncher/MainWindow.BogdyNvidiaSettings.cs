@@ -39,6 +39,7 @@ public partial class MainWindow
     /// <summary>Gives the engine the console chosen on the card, just before it starts.</summary>
     private async Task BogdyNvidiaApplyConsoleAsync(bool seriesX, CancellationToken ct)
     {
+        if (BogdyPackage.IsNvidiaNative()) return;
         try
         {
             var setting = BogdyNvidiaSettings.Catalogue(await BogdyCliAsync("settings --scope all", ct))
@@ -62,6 +63,11 @@ public partial class MainWindow
         if (!File.Exists(BogdyPackage.ExePathFor(nvidia: true)))
         {
             LocBox.Show("Install VIctory - Bogdy first (Install / Update).", "Not Installed", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (BogdyPackage.IsNvidiaNative())
+        {
+            ShowBogdyNvidiaNativeSettings();
             return;
         }
         if (!RequireGamePaths()) return;
@@ -115,6 +121,60 @@ public partial class MainWindow
             Padding = new Thickness(18, 8, 18, 8), IsDefault = true, IsCancel = true };
         close.Click += (_, _) => win.Close();
         win.Content = DialogLayout(new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, close);
+        win.ShowDialog();
+    }
+
+    /// <summary>Game Settings for NVIDIA v1.1+ native engine (reads/writes VIctoryBogdy-NVIDIA\nativa\data\7952987A\settings.ini directly).</summary>
+    private void ShowBogdyNvidiaNativeSettings()
+    {
+        var path = BogdyPackage.SettingsIniFor(nvidia: true);
+        if (!File.Exists(path))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var defaultIni = Path.Combine(BogdyPackage.NvidiaRoot, "scripts", "default-settings.ini");
+            if (File.Exists(defaultIni)) File.Copy(defaultIni, path, overwrite: true);
+            else File.WriteAllText(path, "");
+        }
+        var text = File.ReadAllText(path);
+        var cards = DetectBogdyCards();
+        var ready = false;
+
+        var stack = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
+        stack.Children.Add(Txt("Graphics (NVIDIA settings.ini)", 13, "Text.Heading"));
+        stack.Children.Add(Txt("Settings for VIctory - Bogdy NVIDIA v1.1+. Changes are saved at once; the game reads them when it starts. You can also press F10 in-game.", 12, "Text.Secondary"));
+
+        string? group = null;
+        foreach (var row in BogdyRows)
+        {
+            if (!cards.Has(row.Need)) continue;
+            if (row.Group != group)
+            {
+                group = row.Group;
+                stack.Children.Add(Txt(BogdyGroupTitles.GetValueOrDefault(group, group), 13, "Text.Heading"));
+            }
+            var current = ReadGameValue(text, row.Key);
+            var values = BogdyValuesFor(row, cards);
+            var box = new ComboBox { Style = (Style)FindResource("ModernComboBox"), Margin = new Thickness(0, 4, 0, 10) };
+            foreach (var v in values) box.Items.Add(v);
+            if (current != null && !values.Contains(current)) box.Items.Add(current);
+            box.SelectedItem = current;
+            var key = row.Key;
+            box.SelectionChanged += (_, _) =>
+            {
+                if (!ready || box.SelectedItem is not string value) return;
+                try { WriteGameValue(path, key, value); }
+                catch (IOException ex) { BogdyLog($"Game settings: {ex.Message}"); }
+            };
+            stack.Children.Add(Txt(BogdyLabel(row.Key), 13, "Text.Body"));
+            stack.Children.Add(box);
+        }
+
+        var win = NewDialog("Game Settings (NVIDIA)", 560, 620);
+        var close = new Button { Content = "Close", Style = (Style)FindResource("SecondaryButton"),
+            Padding = new Thickness(18, 8, 18, 8), IsDefault = true, IsCancel = true };
+        close.Click += (_, _) => win.Close();
+        win.Content = DialogLayout(new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, close);
+        win.Loaded += (_, _) => { ready = true; close.Focus(); };
         win.ShowDialog();
     }
 }

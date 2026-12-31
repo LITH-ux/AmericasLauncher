@@ -108,7 +108,7 @@ internal static class RunnerPackage
             throw new InvalidDataException("Damaged file in package: " + entry.FullName);
     }
 
-    internal static void Install(string archive, string target, string marker, Func<string, bool> keepExisting,
+    internal static void Install(string archive, string target, string? marker, Func<string, bool> keepExisting,
         Action<string>? prepare = null)
     {
         if (!Path.IsPathFullyQualified(target)) throw new IOException("Choose a dedicated runner folder.");
@@ -125,7 +125,7 @@ internal static class RunnerPackage
             using (var zip = ZipFile.OpenRead(archive))
             {
                 var entries = zip.Entries.Select(entry => (Entry: entry, Name: EntryName(entry))).ToArray();
-                var prefix = FindRoot(entries.Select(item => item.Name), marker);
+                var prefix = marker == null ? "" : FindRoot(entries.Select(item => item.Name), marker);
                 var buffer = new byte[81920];
                 foreach (var (entry, name) in entries)
                 {
@@ -137,16 +137,18 @@ internal static class RunnerPackage
                     else Extract(entry, path, buffer);
                 }
             }
-            if (new FileInfo(Path.Combine(incoming, marker)).Length == 0)
+            var content = incoming;
+            if (marker == null && Directory.GetFileSystemEntries(incoming) is [var only] && Directory.Exists(only)) content = only;
+            if (marker != null && new FileInfo(Path.Combine(content, marker)).Length == 0)
                 throw new InvalidDataException("Empty runner file: " + marker);
-            prepare?.Invoke(incoming);
+            prepare?.Invoke(content);
             RequireRealFolder(target);
             if (!Directory.Exists(target))
             {
-                Directory.Move(incoming, target);
+                Directory.Move(content, target);
                 return;
             }
-            Apply(incoming, previous, target, keepExisting);
+            Apply(content, previous, target, keepExisting);
         }
         catch (RecoveryException) { keepBackup = true; throw; }
         finally

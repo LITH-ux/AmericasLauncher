@@ -5,6 +5,11 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string ArData = """
+No install folder is available for this selection. ||| لا يوجد مجلد تثبيت لهذا الاختيار.
+Folders found for {0} ||| المجلدات التي تم العثور عليها لـ {0}
+Searching for {0} folders on this PC… ||| جارٍ البحث عن مجلدات {0} على هذا الكمبيوتر…
+No {0} folders were found. Enter a path above or select Browse. ||| لم يتم العثور على مجلدات لـ {0}. أدخل مسارًا أعلاه أو اختر استعراض.
+Select a folder for {0}, or enter a path above. ||| اختر مجلدًا لـ {0} أو أدخل مسارًا أعلاه.
 Actions ||| الإجراءات
 Updates ||| التحديثات
 Check for all updates ||| التحقق من كل التحديثات
@@ -1017,7 +1022,7 @@ Pipeline / shared cache for Original CNF ||| كاش البايبلاين / ال�
 Pipeline / shared cache for Larpcity ||| كاش البايبلاين / الكاش المشترك لـ Larpcity
 Pipeline / shared cache for Larp-AMD ||| كاش البايبلاين / الكاش المشترك لـ Larp-AMD
 Show your Americas Launcher status on Discord while the launcher is open. ||| اعرض حالتك في Americas Launcher على Discord أثناء فتح اللانشر.
-Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| اعرض اسم البناء النشط على Discord أثناء تشغيل اللعبة. أوقف هذا الخيار لعرض GTA VI فقط.
+Show the active build name on Discord while a game is running. Turn this off to only show Game Name. ||| اعرض اسم البناء النشط على Discord أثناء تشغيل اللعبة. أوقف هذا الخيار لعرض Game Name فقط.
 If Windows Security flags Original CNF, keep the file blocked. Check the download source and ask the runner’s maintainers to review the alert before running it. ||| إذا ظهر تحذير من أمن Windows بشأن Original CNF، فأبقِ الملف محظورًا. تحقق من مصدر التنزيل واطلب من القائمين على المشغّل مراجعة التحذير قبل تشغيله.
 Mods for CNF may not work yet. This has not been tested. ||| قد لا تعمل مودات CNF بعد. لم يتم اختبار ذلك.
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| ‎%LOCALAPPDATA%\CNF-Larp\mods‎. ينشئه اللانشر إذا لم يكن موجودًا. لا يمكن تغيير المجلد من هنا.
@@ -1301,7 +1306,7 @@ Re-Save brings back the saves from before Install for:  ||| «إعادة الح�
 Re-Save failed:  ||| فشلت إعادة الحفظ: 
 Select Version (+ Pre-Release) ||| اختيار البناء (الكل)
 Show Runners Name: ON ||| عرض اسم المشغّل: تشغيل
-Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| اعرض اسم المشغّل على Discord أثناء تشغيل اللعبة. أوقف هذا الخيار لعرض GTA VI فقط.
+Show the runner's name on Discord while a game is running. Turn this off to only show Game Name. ||| اعرض اسم المشغّل على Discord أثناء تشغيل اللعبة. أوقف هذا الخيار لعرض Game Name فقط.
 Some files could not be deleted:\n ||| تعذّر حذف بعض الملفات:\n
 Stable Last ||| آخر إصدار مستقر
 Start  ||| شغّل 
@@ -2467,7 +2472,7 @@ Update now ||| التحديث الآن
 VIctory - Bogdy ||| VIctory - Bogdy
 Version: - ||| الإصدار: -
 ViceX ||| ViceX
-ViceX is a free story mode trainer for GTA VI: 438 options in 12 languages, no telemetry. Press ||| ViceX هو مدرب مجاني لوضع القصة في GTA VI: 438 خيارًا بـ 12 لغة، دون أي قياس عن بُعد. اضغط
+ViceX is a free story mode trainer for the game: 438 options in 12 languages, no telemetry. Press ||| ViceX هو مدرب مجاني لوضع القصة في the game: 438 خيارًا بـ 12 لغة، دون أي قياس عن بُعد. اضغط
 in the game to open the menu. ||| داخل اللعبة لفتح القائمة.
 Vise Mod ||| Vise Mod
 Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod هو موسّع السكربتات الذي تعمل عليه قائمة المدرب وسكربتات Luau وكثير من المودات. افتح قائمة المدرب داخل اللعبة باستخدام
@@ -2773,7 +2778,7 @@ Could not check or update: ||| تعذّر التحقق أو التحديث:
 All installed mods are up to date. ||| كل التعديلات المثبتة محدّثة.
 Music in the game's radio ||| موسيقى في راديو اللعبة
 AI NPCs (VISE plugin) ||| شخصيات ذكاء اصطناعي (إضافة VISE)
-AI NPCs for GTA VI story mode ||| شخصيات ذكاء اصطناعي لطور القصة في GTA VI
+AI NPCs for story mode ||| شخصيات ذكاء اصطناعي لطور القصة في the game
 ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET هي إضافة VISE. يجب تثبيت Vise Mod أولاً في المشغّل.
 NPC styles in shops ||| أنماط الشخصيات في المتاجر
 NPC styles and clothes in shops ||| أنماط وملابس الشخصيات في المتاجر
@@ -2791,5 +2796,35 @@ Classic (3.x) | Native ||| كلاسيكي (3.x) | أصلي
 Suspect is not installed. Click Install first. ||| Suspect غير مثبت. انقر على تثبيت أولاً.
 Use Suspect Classic (3.x) ||| استخدام Suspect Classic (3.x)
 Use Suspect Native ||| استخدام Suspect Native
+Manage installed runners, disk usage, cache/pipeline folders, and move locations. ||| إدارة المشغّلات المثبّتة واستخدام القرص ومجلدات التخزين المؤقت والمواقع.
+No runners are installed yet. Install a runner on the Launch Game page first. ||| لا توجد مشغّلات مثبّتة بعد. ثبّت مشغّلاً أولاً من صفحة Launch Game.
+Installed runners and the mods currently found in each one. Click a launcher mod to jump to its card. ||| المشغّلات المثبّتة والتعديلات الموجودة في كل منها. انقر على تعديل للانتقال إلى بطاقته.
+Total runner size ||| الحجم الإجمالي للمشغّل
+Cache / Pipeline size ||| حجم التخزين المؤقت / Pipeline
+Clear Cache/Pipeline ||| مسح التخزين المؤقت/Pipeline
+Uninstall Runner ||| إزالة المشغّل
+Calculating... ||| جارٍ الحساب...
+No mods installed for this runner yet. ||| لا توجد تعديلات مثبّتة لهذا المشغّل بعد.
+No mods ||| لا توجد تعديلات
+1 mod ||| تعديل واحد
+Soon ||| قريباً
+Add runner to Shared saves ||| إضافة مشغّل إلى الحفظ المشترك
+Choose a runner to join Shared saves: ||| اختر مشغّلاً للانضمام إلى الحفظ المشترك:
+All runners with saves for this game are already using Shared saves. ||| جميع المشغّلات التي لديها ملفات حفظ تستخدم الحفظ المشترك بالفعل.
+Choose a save from Backup History or Shared Saves: ||| اختر حفظاً من السجل أو الحفظ المشترك:
+No runners are installed yet. Install a runner first. ||| لا توجد مشغّلات مثبّتة بعد. ثبّت مشغّلاً أولاً.
+Display & Upscaling ||| العرض والتحجيم
+Latency & World ||| الاستجابة والعالم
+Latency, Ray Tracing & World ||| الاستجابة وتتبع الأشعة والعالم
+Post-Processing & Features ||| ما بعد المعالجة والميزات
+Features, Post-Processing & DLC ||| الميزات وما بعد المعالجة وDLC
+Open settings.ini ||| فتح settings.ini
+Nvidia Shader Heap ||| Nvidia Shader Heap
+DLC: Ultimate Edition ||| DLC: Ultimate Edition
+DLC: Vice City Pack ||| DLC: Vice City Pack
+Uninstall runtime ||| إزالة runtime
+Download Game ||| تحميل اللعبة
+Check setup ||| فحص الإعداد
+Like ||| إعجاب
 """;
 }

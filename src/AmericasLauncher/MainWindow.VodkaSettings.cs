@@ -133,6 +133,11 @@ public partial class MainWindow
                 "Game Settings", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+        if (settingsKey == RunnerIds.VodkaContinued && profile != null)
+        {
+            ShowVodkaContinuedGameSettings(profile, path, log);
+            return;
+        }
         var text = File.ReadAllText(path);
         var ready = false;
 

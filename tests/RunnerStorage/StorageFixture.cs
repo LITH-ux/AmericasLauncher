@@ -35,9 +35,9 @@ internal sealed class StorageFixture : IDisposable
 
     internal string At(params string[] parts) => Path.Combine([_root.FullName, .. parts]);
 
-    internal string CommunityFolder => At("home", "CNF-Larp-Community");
+    internal string CommunityFolder => At("runners", "CNF-Larp-Community");
     internal string MiniFolder => At("mini", "minixs");
-    internal string FoxFolder => At("home", "AmericasLauncher", "foxhound");
+    internal string FoxFolder => At("runners", "foxhound");
     internal string CustomSource => At("runners", "sources", Custom.Id);
     internal string CustomRelease => At("runners", "releases", Custom.Id);
 

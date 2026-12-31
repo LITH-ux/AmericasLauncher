@@ -162,5 +162,6 @@ public partial class MainWindow
         var installed = _viceX.Installed();
         var names = ViceXTargets().Where(t => installed.ContainsKey(t.Runner.Id)).Select(t => $"{t.Runner.Title} ({installed[t.Runner.Id]})").ToList();
         ViceXRunnersText.Text = names.Count == 0 ? "Not installed for any runner." : "Installed for " + string.Join(", ", names);
+        if (ViceXDeleteButton != null) ViceXDeleteButton.IsEnabled = names.Count > 0;
     }
 }

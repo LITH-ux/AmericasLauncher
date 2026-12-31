@@ -265,14 +265,48 @@ internal sealed partial class SharedSaves(string root)
         finally { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
     }
 
-    internal void Enable(List<Runner> runners, Runner? from, Action? confirm = null)
+    // Replaces existing shared saves with a fresh snapshot from the chosen runner,
+    // after verifying a backup of the current shared folder in shared backup history.
+    private State ReplaceFrom(State saved, Runner from)
+    {
+        var target = DataFolder(saved);
+        var stage = target + ".new-start." + Guid.NewGuid().ToString("N");
+        try
+        {
+            var hash = SaveScanner.ContentHash(from.Folder);
+            SaveBackupStore.CopySnapshot(from.Folder, stage);
+            if (SaveScanner.ContentHash(stage) != hash || SaveScanner.ContentHash(from.Folder) != hash)
+                throw new IOException("The starting save changed during the copy. Close the game and try again.");
+            var summary = SaveScanner.Scan(stage, identifySlots: true);
+            if (!summary.HasSaves) throw new IOException("Choose a runner with a readable save first.");
+            var (_, keepPrevious) = EnsureBackup(saved, "Before starting shared saves from " + from.Name);
+            var suffix = ".previous-" + Guid.NewGuid().ToString("N");
+            FolderSwap.Replace(stage, target, suffix, keepAside: keepPrevious);
+            var source = new Source(from.Id, from.Name);
+            var updated = saved with
+            {
+                StartedFrom = source,
+                Origins = summary.Slots.ToDictionary(s => s.Identity, _ => source),
+            };
+            Write(Index, updated);
+            return updated;
+        }
+        finally
+        {
+            try { if (Directory.Exists(stage)) Directory.Delete(stage, true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    internal void Enable(List<Runner> runners, Runner? from, Action? confirm = null, bool replaceShared = false)
     {
         using var gate = Lock();
         confirm?.Invoke();
         var saved = FinishPendingChange(Read());
         if (saved == null && Path.Exists(root))
             throw new IOException("The shared saves directory already exists without its sharing record. Keep its contents and check " + root);
-        if (saved?.Enabled == true || (saved == null) != (from != null))
+        bool replacing = saved != null && replaceShared && from != null;
+        if (saved?.Enabled == true || (saved == null && from == null) || (saved != null && from != null && !replaceShared))
             throw new IOException("The shared save changed. Refresh the page and try again.");
         if (runners.Count < 2 || runners.Select(r => r.Folder).Distinct(PathsEqual).Count() != runners.Count
             || runners.Select(r => r.Id).Distinct(PathsEqual).Count() != runners.Count || (from != null && !runners.Contains(from)))
@@ -293,7 +327,9 @@ internal sealed partial class SharedSaves(string root)
 
         // Write the full undo list before the first rename. If the launcher closes during either
         // transition, Turn off can finish it without guessing which runners had already switched.
-        var retained = saved ?? Start(from!);
+        var retained = saved == null ? Start(from!)
+            : replacing ? ReplaceFrom(saved, from!)
+            : saved;
         confirm?.Invoke();
         var state = retained with { Runners = runners, Switching = true, Previous = null };
         Write(Index, state);
@@ -309,6 +345,39 @@ internal sealed partial class SharedSaves(string root)
             {
                 throw new IOException("Turn off sharing to finish restoring the original saves.\n\n" + undo.Message, error);
             }
+            throw;
+        }
+    }
+
+    internal void AddRunner(Runner runner, Action? confirm = null)
+    {
+        using var gate = Lock();
+        confirm?.Invoke();
+        var saved = FinishPendingChange(Read())
+            ?? throw new IOException("Shared saves is not enabled.");
+        if (!saved.Enabled)
+            throw new IOException("Shared saves is not enabled.");
+        if (saved.Runners.Any(r => PathsEqual.Equals(r.Folder, runner.Folder) || PathsEqual.Equals(r.Id, runner.Id)))
+            return;
+        if (!ValidPath(runner.Folder) || !PathsEqual.Equals(runner.Title, saved.Title)
+            || Overlap(runner.Folder, root) || Overlap(runner.Folder, DataFolder(saved))
+            || Overlap(runner.Original, DataFolder(saved))
+            || saved.Runners.Any(other => Overlap(runner.Folder, other.Folder)))
+            throw new IOException("Choose a separate local saves folder for the same title.");
+        FolderTransfer.Measure(runner.Folder);
+        if (Path.Exists(runner.Original) || new DirectoryInfo(runner.Original).LinkTarget != null)
+            throw new IOException("An original save already exists. Nothing was replaced at " + runner.Original);
+
+        var updated = saved with { Runners = saved.Runners.Append(runner).ToList() };
+        Write(Index, updated with { Switching = true });
+        try
+        {
+            Connect(runner);
+            Write(Index, updated with { Switching = false });
+        }
+        catch
+        {
+            Write(Index, saved with { Switching = false });
             throw;
         }
     }

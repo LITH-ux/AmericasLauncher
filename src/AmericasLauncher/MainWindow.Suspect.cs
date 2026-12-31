@@ -250,6 +250,7 @@ public partial class MainWindow
 
     private async Task SuspectInstallAsync(bool native, bool stable, string? pickedTag)
     {
+        if (!SuspectPackage.IsInstalled(native) && !ConfirmFirstInstallLocation(RunnerIds.Suspect)) return;
         var label = native ? "Native" : "Classic";
         _suspectBusy = true;
         var wasInstalled = SuspectPackage.IsInstalled(native);
@@ -282,10 +283,13 @@ public partial class MainWindow
             {
                 Opened("runtime:suspect");
                 UpdateRuntimeButtonColor(suspectProfile);
-                Dispatcher.BeginInvoke(() =>
+                _ = Dispatcher.BeginInvoke(() =>
                 {
                     ShowVodkaRuntimeDialog(suspectProfile);
                     ShowSuspectGameSettings();
+                    var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                    var dataDir = native ? Path.Combine(local, "suspect-native", "data") : SuspectClassicDataDir();
+                    OfferSaveCopyOnFirstInstall($"Suspect {label}", dataDir, SuspectLog);
                 });
             }
         }
@@ -341,7 +345,7 @@ public partial class MainWindow
                 if (plain.Length == 0 || plain == lastShown) return;
                 lastShown = plain;
                 SetSuspectPrompt(plain);
-                Dispatcher.BeginInvoke(() => RunnerConsole.FocusInputFor(RunnerIds.Suspect));
+                _ = Dispatcher.BeginInvoke(() => RunnerConsole.FocusInputFor(RunnerIds.Suspect));
             }
             var launchOptions = _launchStore.Get(RunnerIds.Suspect);
             var launchEnv = launchOptions?.Env is { Count: > 0 } saved

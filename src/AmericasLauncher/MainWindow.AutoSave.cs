@@ -25,7 +25,8 @@ public partial class MainWindow
     private static readonly BuiltInRunner[] AutoSaveRunners =
     [
         BuiltInRunners.Darner, BuiltInRunners.Vodka, BuiltInRunners.VodkaRdna,
-        BuiltInRunners.VodkaContinued,
+        BuiltInRunners.VodkaContinued, BuiltInRunners.Tequila, BuiltInRunners.Coroq, BuiltInRunners.WingVIn,
+        BuiltInRunners.Suspect, BuiltInRunners.ReVictory, BuiltInRunners.MiniXs,
         BuiltInRunners.CnfOriginal, BuiltInRunners.CnfCommunity, BuiltInRunners.CnfAmd,
         BuiltInRunners.CnfGimzzy, BuiltInRunners.Bogdy, BuiltInRunners.Lmb
     ];
@@ -33,6 +34,7 @@ public partial class MainWindow
     private static readonly string[] AutoSaveSourceIds =
     [
         RunnerIds.Darner, SaveSourceIds.VictoryBased, RunnerIds.Vodka, RunnerIds.VodkaRdna, RunnerIds.VodkaContinued,
+        RunnerIds.Tequila, RunnerIds.Coroq, RunnerIds.WingVIn, RunnerIds.Suspect, RunnerIds.ReVictory, RunnerIds.MiniXs,
         RunnerIds.Lmb, RunnerIds.Bogdy, RunnerIds.CnfOriginal, RunnerIds.CnfCommunity,
         RunnerIds.CnfAmd, RunnerIds.CnfGimzzy
     ];
@@ -62,11 +64,40 @@ public partial class MainWindow
     /// <summary>The saves folder of a runner (its newest data\TITLE_ID\saves), or null when the game has not made one yet.</summary>
     private string? AutoSaveSavesFolder(string sourceId, bool forWrite = false)
     {
+        static string? ResolveData(string dataDir, bool forWrite)
+        {
+            if (FindSavesFolderIn(dataDir) is { } found) return found;
+            if (forWrite && !string.IsNullOrWhiteSpace(dataDir))
+            {
+                var target = Path.Combine(dataDir, "7952987A", "saves");
+                Directory.CreateDirectory(target);
+                return target;
+            }
+            return null;
+        }
+
+        if (sourceId == RunnerIds.Suspect)
+        {
+            if (!SuspectIsNative) return ResolveData(SuspectClassicDataDir(), forWrite);
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var altData = Path.Combine(local, "suspect-native", "data");
+            var pkgData = Path.Combine(SuspectPackage.NativeDir, "data");
+            if (FindSavesFolderIn(altData) is { } altSaves) return altSaves;
+            if (FindSavesFolderIn(pkgData) is { } pkgSaves) return pkgSaves;
+            return forWrite ? ResolveData(altData, forWrite: true) : null;
+        }
+
         return sourceId switch
         {
             RunnerIds.Darner => FindSavesFolder(),
             RunnerIds.Vodka => VodkaSavesFolder(forWrite),
-            RunnerIds.VodkaContinued => FindSavesFolderIn(Path.Combine(RunnerService.VodkaContinuedRoot, "data")),
+            RunnerIds.VodkaContinued => ResolveData(Path.Combine(RunnerService.VodkaContinuedRoot, "data"), forWrite),
+            RunnerIds.Tequila => ResolveData(TequilaService.DataDir, forWrite),
+            RunnerIds.Coroq => ResolveData(Path.Combine(CoroqService.Dir, "data"), forWrite),
+            RunnerIds.WingVIn => ResolveData(WingVInService.SavesDir, forWrite),
+            RunnerIds.ReVictory => ResolveData(Path.Combine(ReVictoryInstallFolder, "data"), forWrite),
+            RunnerIds.MiniXs => ResolveData(Path.Combine(MiniXsService.Dir, "data"), forWrite),
+            RunnerIds.Bogdy => ResolveData(BogdyPackage.DataRootFor(RunnerService.BogdyNvidia), forWrite),
             RunnerIds.CnfOriginal => FindSavesFolderIn(Path.Combine(CnfOriginalFolder, "data")),
             RunnerIds.CnfCommunity => FindSavesFolderIn(Path.Combine(CnfCommunityFolder, "data")),
             RunnerIds.CnfGimzzy => FindSavesFolderIn(Path.Combine(GimzzyDataRoot, "data")),
@@ -75,6 +106,27 @@ public partial class MainWindow
             _ => RunnerSaveSources().FirstOrDefault(s => s.SaveSourceId == sourceId)?.Saves
         };
     }
+
+    private bool IsAutoSaveRunnerInstalled(string id) => id switch
+    {
+        RunnerIds.Darner => DarnerInstalled,
+        RunnerIds.Vodka => RuntimeVodkaProfile() is { } v && RunnerInstalled(v),
+        RunnerIds.VodkaRdna => RuntimeVodkaRdnaProfile() is { } vr && RunnerInstalled(vr),
+        RunnerIds.VodkaContinued => RuntimeVodkaContinuedProfile() is { } vc && RunnerInstalled(vc),
+        RunnerIds.Tequila => TequilaService.IsInstalled,
+        RunnerIds.Coroq => CoroqService.IsInstalled,
+        RunnerIds.WingVIn => WingVInService.IsInstalled,
+        RunnerIds.Suspect => SuspectPackage.IsInstalled(false) || SuspectPackage.IsInstalled(true),
+        RunnerIds.ReVictory => !string.IsNullOrWhiteSpace(ReVictoryInstallFolder) && File.Exists(Path.Combine(ReVictoryInstallFolder, "victory.exe")),
+        RunnerIds.MiniXs => !string.IsNullOrWhiteSpace(MiniXsService.Exe) && File.Exists(MiniXsService.Exe),
+        RunnerIds.Bogdy => File.Exists(BogdyPackage.ExePathFor(RunnerService.BogdyNvidia)),
+        RunnerIds.Lmb => LmbService.IsInstalled,
+        RunnerIds.CnfOriginal => File.Exists(Path.Combine(CnfOriginalFolder, "bin", "larp.exe")),
+        RunnerIds.CnfCommunity => File.Exists(Path.Combine(CnfCommunityFolder, "bin", "larp.exe")),
+        RunnerIds.CnfAmd => File.Exists(Path.Combine(CnfAmdFolder, "bin", "larp.exe")),
+        RunnerIds.CnfGimzzy => File.Exists(Path.Combine(CnfGimzzyFolder, "bin", "larp.exe")),
+        _ => false,
+    };
 
     private static string AutoSaveBackupPath(string saves) =>
         Path.Combine(Path.GetDirectoryName(saves)!, AutoSaveBackupName);
@@ -193,9 +245,16 @@ public partial class MainWindow
             return;
         }
 
+        var installedRunners = AutoSaveRunners.Where(r => IsAutoSaveRunnerInstalled(r.Id)).ToList();
+        if (installedRunners.Count == 0)
+        {
+            LocBox.Show("No runners are installed yet. Install a runner first.", "Auto Save", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
         var ok = new Button { Content = "Install", Style = (Style)FindResource("PatriotBlueButton"), Padding = new Thickness(18, 8, 18, 8), IsDefault = true };
         var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
-        var choices = AutoSaveRunners.Select(runner => (Runner: runner, Box: new CheckBox
+        var choices = installedRunners.Select(runner => (Runner: runner, Box: new CheckBox
         {
             Content = runner.Title,
             IsChecked = runner.Id == RunnerIds.Darner,
@@ -215,8 +274,10 @@ public partial class MainWindow
             picked = true;
             win.Close();
         };
+        var listPanel = new StackPanel();
+        foreach (var c in choices) listPanel.Children.Add(c.Box);
         var header = Txt("Install \"" + save.Name + "\" into:", 14, "Text.Heading");
-        win.Content = DialogLayout([header, .. choices.Select(c => (UIElement)c.Box)], ok, cancel);
+        win.Content = DialogLayout([header, new ScrollViewer { Content = listPanel, MaxHeight = 460, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }], ok, cancel);
         win.ShowDialog();
         if (!picked) return;
 

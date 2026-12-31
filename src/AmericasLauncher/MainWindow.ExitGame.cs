@@ -53,6 +53,9 @@ public partial class MainWindow
         if (TequilaService.IsInstalled)
             list.Add(new ExitGameTarget(BuiltInRunners.Tequila, TequilaService.ModsDir));
 
+        if (WingVInService.IsInstalled)
+            list.Add(new ExitGameTarget(BuiltInRunners.WingVIn, WingVInService.ModsDir));
+
         if (SuspectPackage.IsInstalled(SuspectIsNative))
             list.Add(new ExitGameTarget(BuiltInRunners.Suspect, SuspectPackage.ModsDir));
         return list;
@@ -68,7 +71,7 @@ public partial class MainWindow
         string text;
         if (targets.Count == 0) text = "No supported runner is installed yet (Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy).";
         else if (installed.Count == 0)
-            text = _exitGameLatestTag == null ? "Not installed." : $"Not installed. Latest version: {_exitGameLatestTag}.";
+            text = _exitGameLatestTag == null ? "Not installed for any runner." : $"Not installed for any runner. Latest version: {_exitGameLatestTag}.";
         else if (string.IsNullOrEmpty(tag)) text = $"Installed in {where}.";
         else if (_exitGameLatestTag == null) text = $"Installed in {where}: {tag}.";
         else if (string.Equals(tag, _exitGameLatestTag, StringComparison.OrdinalIgnoreCase)) text = $"Installed in {where}: {tag}. Up to date.";
@@ -125,6 +128,7 @@ public partial class MainWindow
         cancel.Click += (_, _) => win.Close();
         win.Content = DialogLayout(stack, cancel);
         win.ShowDialog();
+        if (picked?.Runner.Id == RunnerIds.WingVIn) WarnWingVInModSupport(title: "Exit Game");
         return picked;
     }
 

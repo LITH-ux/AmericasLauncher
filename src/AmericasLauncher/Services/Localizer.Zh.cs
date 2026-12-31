@@ -5,6 +5,11 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string ZhData = """
+No install folder is available for this selection. ||| 此选项没有可用的安装文件夹。
+Folders found for {0} ||| 找到的 {0} 文件夹
+Searching for {0} folders on this PC… ||| 正在此电脑上搜索 {0} 文件夹…
+No {0} folders were found. Enter a path above or select Browse. ||| 未找到 {0} 文件夹。请在上方输入路径或选择“浏览”。
+Select a folder for {0}, or enter a path above. ||| 选择一个 {0} 文件夹，或在上方输入路径。
 Actions ||| 操作
 Updates ||| 更新
 Check for all updates ||| 检查所有更新
@@ -1078,13 +1083,13 @@ soon ||| 即将推出
 Update Available ||| 有可用更新
 Launcher Language ||| 启动器语言
 Show Runners Name: ON ||| 显示 runner 名称：开
-Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| 游戏运行时在 Discord 中显示 runner 名称。关闭则只显示 GTA VI。
+Show the runner's name on Discord while a game is running. Turn this off to only show Game Name. ||| 游戏运行时在 Discord 中显示 runner 名称。关闭则只显示 Game Name。
 Pipeline / shared cache for CNF ||| CNF 的管线/共享缓存
 Pipeline / shared cache for Original CNF ||| Original CNF 的管线/共享缓存
 Pipeline / shared cache for Larpcity ||| Larpcity 的管线/共享缓存
 Pipeline / shared cache for Larp-AMD ||| Larp-AMD 的管线/共享缓存
 Show your Americas Launcher status on Discord while the launcher is open. ||| 启动器打开时，在 Discord 上显示 Americas Launcher 状态。
-Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| 游戏运行时在 Discord 上显示当前版本名称。关闭后仅显示 GTA VI。
+Show the active build name on Discord while a game is running. Turn this off to only show Game Name. ||| 游戏运行时在 Discord 上显示当前版本名称。关闭后仅显示 Game Name。
 If Windows Security flags Original CNF, keep the file blocked. Check the download source and ask the runner’s maintainers to review the alert before running it. ||| 如果 Windows 安全中心对 Original CNF 发出警报，请保持文件处于阻止状态。请核实下载来源，并在运行前请运行器维护者检查警报。
 Mods for CNF may not work yet. This has not been tested. ||| CNF 的模组可能暂时无法使用，尚未测试。
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\CNF-Larp\mods。如果缺失，启动器会创建它。此处无法更改该文件夹。
@@ -2469,7 +2474,7 @@ Update now ||| 立即更新
 VIctory - Bogdy ||| VIctory - Bogdy
 Version: - ||| 版本：-
 ViceX ||| ViceX
-ViceX is a free story mode trainer for GTA VI: 438 options in 12 languages, no telemetry. Press ||| ViceX 是适用于 GTA VI 剧情模式的免费修改器：438 个选项，支持 12 种语言，无遥测。在游戏中按
+ViceX is a free story mode trainer for the game: 438 options in 12 languages, no telemetry. Press ||| ViceX 是适用于 the game 剧情模式的免费修改器：438 个选项，支持 12 种语言，无遥测。在游戏中按
 in the game to open the menu. ||| 打开菜单。
 Vise Mod ||| Vise Mod
 Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod 是修改器菜单、Luau 脚本和许多模组运行所依赖的脚本扩展器。在游戏中按下以下按键打开修改器菜单：
@@ -2697,7 +2702,7 @@ Could not check or update: ||| 无法检查或更新：
 All installed mods are up to date. ||| 所有已安装的模组都是最新版本。
 Music in the game's radio ||| 游戏电台中的音乐
 AI NPCs (VISE plugin) ||| AI NPC（VISE 插件）
-AI NPCs for GTA VI story mode ||| GTA VI 故事模式 AI NPC
+AI NPCs for story mode ||| the game 故事模式 AI NPC
 ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET 是 VISE 插件，必须先安装 Vise Mod。
 NPC styles in shops ||| 商店中的 NPC 造型
 NPC styles and clothes in shops ||| 商店中的 NPC 造型与服装
@@ -2715,5 +2720,35 @@ Classic (3.x) | Native ||| 经典版 (3.x) | 原生版
 Suspect is not installed. Click Install first. ||| 尚未安装 Suspect，请先点击安装。
 Use Suspect Classic (3.x) ||| 使用 Suspect Classic (3.x)
 Use Suspect Native ||| 使用 Suspect Native
+Manage installed runners, disk usage, cache/pipeline folders, and move locations. ||| 管理已安装的运行器、磁盘占用、缓存/管线文件夹及移动位置。
+No runners are installed yet. Install a runner on the Launch Game page first. ||| 尚未安装任何运行器。请先在 Launch Game 页面安装运行器。
+Installed runners and the mods currently found in each one. Click a launcher mod to jump to its card. ||| 已安装的运行器及各自检测到的模组。点击模组可跳转到其卡片。
+Total runner size ||| 运行器总大小
+Cache / Pipeline size ||| 缓存 / 管线大小
+Clear Cache/Pipeline ||| 清理缓存/管线
+Uninstall Runner ||| 卸载运行器
+Calculating... ||| 计算中...
+No mods installed for this runner yet. ||| 此运行器尚未安装任何模组。
+No mods ||| 无模组
+1 mod ||| 1 个模组
+Soon ||| 即将推出
+Add runner to Shared saves ||| 将运行器添加到共享存档
+Choose a runner to join Shared saves: ||| 选择要加入共享存档的运行器：
+All runners with saves for this game are already using Shared saves. ||| 所有拥有此游戏存档的运行器均已使用共享存档。
+Choose a save from Backup History or Shared Saves: ||| 从备份历史或共享存档中选择一个存档：
+No runners are installed yet. Install a runner first. ||| 尚未安装任何运行器。请先安装一个运行器。
+Display & Upscaling ||| 显示与超分辨率
+Latency & World ||| 延迟与世界
+Latency, Ray Tracing & World ||| 延迟、光线追踪与世界
+Post-Processing & Features ||| 后处理与功能
+Features, Post-Processing & DLC ||| 功能、后处理与 DLC
+Open settings.ini ||| 打开 settings.ini
+Nvidia Shader Heap ||| Nvidia Shader Heap
+DLC: Ultimate Edition ||| DLC: Ultimate Edition
+DLC: Vice City Pack ||| DLC: Vice City Pack
+Uninstall runtime ||| 卸载 runtime
+Download Game ||| 下载游戏
+Check setup ||| 检查配置
+Like ||| 点赞
 """;
 }

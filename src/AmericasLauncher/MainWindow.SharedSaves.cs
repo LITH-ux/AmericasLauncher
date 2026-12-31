@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using AmericasLauncher.Services;
 using AmericasLauncher.Models;
 
@@ -31,7 +32,7 @@ public partial class MainWindow
     }
 
     internal Task SetSharedSavesEnabledAsync(bool enabled, IEnumerable<SharedSaves.Runner>? runners = null,
-        SharedSaves.Runner? startFrom = null)
+        SharedSaves.Runner? startFrom = null, bool replaceShared = false)
     {
         Dispatcher.VerifyAccess();
         var selected = runners?.ToList() ?? (enabled ? _sharedSaves.Read()?.Previous : null) ?? [];
@@ -45,7 +46,7 @@ public partial class MainWindow
         if (enabled) ConfirmSelection();
         return ChangeSharedSavesAsync(() =>
         {
-            if (enabled) _sharedSaves.Enable(selected, startFrom, () => Dispatcher.Invoke(ConfirmSelection));
+            if (enabled) _sharedSaves.Enable(selected, startFrom, () => Dispatcher.Invoke(ConfirmSelection), replaceShared);
             else _sharedSaves.Disable();
         });
     }
@@ -87,6 +88,53 @@ public partial class MainWindow
     }
 
     private void SharedSavesRefresh_Click(object sender, RoutedEventArgs e) => RefreshSharedSaveFolder();
+
+    private async void SharedSavesAddRunner_Click(object sender, RoutedEventArgs e)
+    {
+        if (_switchingSaves || _sharedSaves.Read() is not { Enabled: true } shared) return;
+        var available = SaveRunners()
+            .Where(r => string.Equals(r.Title, shared.Title, StringComparison.OrdinalIgnoreCase)
+                        && !shared.Runners.Any(existing => string.Equals(existing.Folder, r.Folder, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        if (available.Count == 0)
+        {
+            LocBox.Show("All runners with saves for this game are already using Shared saves.", "Shared saves", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var win = NewDialog("Add runner to Shared saves", 460, double.NaN);
+        win.SizeToContent = SizeToContent.Height;
+        var stack = new StackPanel();
+        stack.Children.Add(Txt("Choose a runner to join Shared saves:", 14, "Text.Heading"));
+        SharedSaves.Runner? chosen = null;
+        foreach (var r in available)
+        {
+            var runner = r;
+            var btn = new Button
+            {
+                Content = $"{runner.Name}  ({runner.Folder})",
+                Style = (Style)FindResource("SecondaryButton"),
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Padding = new Thickness(12, 8, 12, 8),
+                Margin = new Thickness(0, 6, 0, 0),
+            };
+            btn.Click += (_, _) => { chosen = runner; win.Close(); };
+            stack.Children.Add(btn);
+        }
+        var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(16, 7, 16, 7), IsCancel = true };
+        cancel.Click += (_, _) => win.Close();
+        win.Content = DialogLayout(new ScrollViewer { Content = stack, MaxHeight = 400, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, cancel);
+        win.ShowDialog();
+        if (chosen == null) return;
+        try
+        {
+            await ChangeSharedSavesAsync(() => _sharedSaves.AddRunner(chosen));
+            LocBox.Show($"{chosen.Name} joined Shared saves.", "Shared saves", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            LocBox.Show("Could not add runner: " + ex.Message, "Shared saves", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
 
     // Opening Folders only needs the small sharing record. Scan the saves on demand.
     private void RefreshSharedSaveFolder()
@@ -221,6 +269,7 @@ public partial class MainWindow
             // Counts a start for the first-launch notices (hidden after three starts, MainWindow.FirstLaunchNotice.cs).
             _config.GameStarts[runnerId] = _config.GameStarts.GetValueOrDefault(runnerId) + 1;
             _configService.Save(_config);
+            DisplayRefreshService.ApplyForSession(_config);
             return true;
         }
         catch (Exception ex)
@@ -240,6 +289,7 @@ public partial class MainWindow
     private void EndSharedPlay(string key)
     {
         if (!_sharedGames.Remove(key, out var session)) return;
+        if (_sharedGames.Count == 0) DisplayRefreshService.Restore();
         try { session.Dispose(); }
         catch (Exception ex) { _runnerLogs.Get(key).Write("Could not record the shared save's runner. " + ex.Message); }
         // A slot can change without changing the folder's aggregate size or newest timestamp.

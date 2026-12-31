@@ -48,7 +48,7 @@ public partial class MainWindow
                 var status = await GetSharedSavesAsync();
                 if (!SharedSavesToggle.IsVisible || status.Enabled || status.NeedsRecovery) return;
                 if (ChooseSharedRunners(status) is not { } choice) return;
-                await SetSharedSavesEnabledAsync(true, choice.Runners, choice.Start);
+                await SetSharedSavesEnabledAsync(true, choice.Runners, choice.Start, choice.ReplaceShared);
             }
             else
             {
@@ -91,7 +91,7 @@ public partial class MainWindow
         }
     }
 
-    private (List<Runner> Runners, Runner? Start)? ChooseSharedRunners(SharedSaves.Status status)
+    private (List<Runner> Runners, Runner? Start, bool ReplaceShared)? ChooseSharedRunners(SharedSaves.Status status)
     {
         bool first = status.StartedFrom == null;
         var win = SharedDialog("Shared saves");
@@ -102,12 +102,81 @@ public partial class MainWindow
         var heading = CardTitle(first ? "Choose runners" : "Resume shared saves");
         heading.Margin = new Thickness(0, 0, 0, 6);
         body.Children.Add(heading);
+
+        var sharedLatest = status.Slots.MaxBy(s => s.Save.SavedAtUtc);
+        var sharedTime = sharedLatest?.Save.SavedAtUtc;
+        var runnerTimes = status.Runners
+            .Where(c => c.Problem == null && c.Personal?.Slots.Count > 0)
+            .Select(c => (Choice: c, Latest: c.Personal!.Slots.MaxBy(s => s.SavedAtUtc)!))
+            .ToList();
+        var newestRunner = runnerTimes.MaxBy(x => x.Latest.SavedAtUtc);
+        var newestTime = new[] { sharedTime, newestRunner.Choice != null ? newestRunner.Latest.SavedAtUtc : (DateTime?)null }
+            .Where(t => t != null).Select(t => t!.Value).DefaultIfEmpty().Max();
+        bool runnerIsNewer = !first && newestRunner.Choice != null
+            && (sharedTime == null || newestRunner.Latest.SavedAtUtc > sharedTime.Value);
+
+        RadioButton? resumeMode = null;
+        RadioButton? replaceMode = null;
+        TextBlock? replaceNote = null;
+
         if (!first)
         {
-            body.Children.Add(Txt(status.Slots.MaxBy(s => s.Save.SavedAtUtc) is { } latest
-                ? SlotDetails(latest) : "No readable saves", 13, "Text.Heading"));
-            body.Children.Add(SharedPath(status.Folder));
+            var sharedHeader = new DockPanel();
+            if (sharedTime != null && sharedTime.Value == newestTime && !runnerIsNewer)
+            {
+                var badge = NewestBadge();
+                DockPanel.SetDock(badge, Dock.Right);
+                sharedHeader.Children.Add(badge);
+            }
+            sharedHeader.Children.Add(Txt("Current shared save", 13, "Text.Heading"));
+            var sharedContent = new StackPanel { Margin = new Thickness(14, 10, 14, 10) };
+            sharedContent.Children.Add(sharedHeader);
+            var sharedDetails = Txt(sharedLatest != null ? SlotDetails(sharedLatest) : "No readable saves", 12, "Text.Secondary");
+            sharedDetails.Margin = new Thickness(0, 4, 0, 2);
+            sharedContent.Children.Add(sharedDetails);
+            sharedContent.Children.Add(SharedPath(status.Folder));
+            var sharedCard = Card(sharedContent, 7);
+            if (sharedTime != null && sharedTime.Value == newestTime && !runnerIsNewer)
+                sharedCard.BorderBrush = Themed("Accent.Light");
+            body.Children.Add(sharedCard);
+
+            if (runnerIsNewer)
+            {
+                var warn = Txt(
+                    string.Format(Localizer.T("{0} has a newer save ({1}) than the shared folder."),
+                        newestRunner.Choice!.Runner.Name,
+                        newestRunner.Latest.SavedAtUtc.ToLocalTime().ToString("g")),
+                    12, "Status.Attention");
+                warn.FontWeight = FontWeights.SemiBold;
+                warn.Margin = new Thickness(0, 2, 0, 8);
+                body.Children.Add(warn);
+            }
+
+            resumeMode = new RadioButton
+            {
+                Content = Localizer.T("Resume shared progress"),
+                GroupName = "SharedResumeMode",
+                IsChecked = true,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 4, 0, 4)
+            };
+            replaceMode = new RadioButton
+            {
+                Content = Localizer.T("Start from another runner"),
+                GroupName = "SharedResumeMode",
+                IsChecked = false,
+                FontWeight = FontWeights.SemiBold,
+                IsEnabled = runnerTimes.Count > 0,
+                Margin = new Thickness(0, 0, 0, 4)
+            };
+            replaceNote = Txt("The current shared save will be backed up before it is replaced.", 12, "Text.Muted");
+            replaceNote.Margin = new Thickness(24, 0, 0, 6);
+            replaceNote.Visibility = Visibility.Collapsed;
+            body.Children.Add(resumeMode);
+            body.Children.Add(replaceMode);
+            body.Children.Add(replaceNote);
         }
+
         body.Children.Add(Txt(first
             ? "Choose at least two runners for the same game. All saves from the starting runner will be copied."
             : "Choose at least two runners. Progress made while sharing was off stays separate."));
@@ -118,6 +187,8 @@ public partial class MainWindow
         foreach (var choice in status.Runners)
         {
             var runner = choice.Runner;
+            var latestSlot = choice.Personal?.Slots.MaxBy(s => s.SavedAtUtc);
+            bool isNewest = choice.Problem == null && latestSlot != null && latestSlot.SavedAtUtc == newestTime && (first || runnerIsNewer || sharedTime == null || latestSlot.SavedAtUtc >= sharedTime.Value);
             var member = new CheckBox
             {
                 Content = new TextBlock { Text = runner.Name, Tag = "ProperName", FlowDirection = FlowDirection.LeftToRight },
@@ -137,6 +208,12 @@ public partial class MainWindow
             var line = new DockPanel();
             DockPanel.SetDock(start, Dock.Right);
             line.Children.Add(start);
+            if (isNewest)
+            {
+                var badge = NewestBadge();
+                DockPanel.SetDock(badge, Dock.Right);
+                line.Children.Add(badge);
+            }
             line.Children.Add(member);
             var details = Txt("", 12);
             details.Margin = new Thickness(26, 5, 0, 3);
@@ -146,7 +223,9 @@ public partial class MainWindow
             content.Children.Add(line);
             content.Children.Add(details);
             content.Children.Add(path);
-            body.Children.Add(Card(content, 7));
+            var card = Card(content, 7);
+            if (isNewest) card.BorderBrush = Themed("Accent.Light");
+            body.Children.Add(card);
             rows.Add((choice, member, start, details));
 
             start.Checked += (_, _) =>
@@ -164,8 +243,16 @@ public partial class MainWindow
             body.Children.Add(SharedPath(status.Folder));
         }
 
+        bool IsReplacing() => !first && replaceMode?.IsChecked == true;
+
         void UpdateSelection()
         {
+            bool replacing = IsReplacing();
+            bool needStart = first || replacing;
+            if (replaceNote != null)
+                replaceNote.Visibility = replacing ? Visibility.Visible : Visibility.Collapsed;
+            apply.Content = Localizer.T(first ? "Turn on" : replacing ? "Backup & turn on" : "Resume");
+
             var selected = rows.Where(r => r.Member.IsChecked == true).ToList();
             var title = status.Title ?? selected.FirstOrDefault().Choice?.Runner.Title;
             foreach (var (choice, member, start, details) in rows)
@@ -174,6 +261,8 @@ public partial class MainWindow
                 if (problem == null && title != null && !string.Equals(choice.Runner.Title, title, StringComparison.OrdinalIgnoreCase))
                     problem = "Different game title.";
                 member.IsEnabled = start.IsEnabled = problem == null;
+                start.Visibility = needStart && choice.Personal?.HasSaves == true ? Visibility.Visible : Visibility.Collapsed;
+                if (!needStart) start.IsChecked = false;
                 details.Text = problem != null ? Localizer.T(problem)
                     : choice.Personal?.Slots.MaxBy(s => s.SavedAtUtc) is { } slot ? SaveDetails(slot)
                     : Localizer.T("No readable saves");
@@ -181,7 +270,13 @@ public partial class MainWindow
                     ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
                 details.Foreground = Themed(problem != null ? "Status.Attention" : "Text.Secondary");
             }
-            apply.IsEnabled = selected.Count >= 2 && (!first || selected.Any(r => r.Start.IsChecked == true));
+            apply.IsEnabled = selected.Count >= 2 && (!needStart || selected.Any(r => r.Start.IsChecked == true));
+        }
+
+        if (resumeMode != null && replaceMode != null)
+        {
+            resumeMode.Checked += (_, _) => UpdateSelection();
+            replaceMode.Checked += (_, _) => UpdateSelection();
         }
 
         UpdateSelection();
@@ -189,8 +284,24 @@ public partial class MainWindow
         win.Content = DialogLayout(SharedScroll(body), cancel, apply);
         if (win.ShowDialog() != true) return null;
         var chosen = rows.Where(r => r.Member.IsChecked == true).Select(r => r.Choice.Runner).ToList();
-        return (chosen, rows.SingleOrDefault(r => r.Start.IsChecked == true).Choice?.Runner);
+        return (chosen, rows.SingleOrDefault(r => r.Start.IsChecked == true).Choice?.Runner, IsReplacing());
     }
+
+    private static Border NewestBadge() => new()
+    {
+        Background = Themed("Status.SuccessSurface"),
+        CornerRadius = new CornerRadius(4),
+        Padding = new Thickness(6, 1, 6, 1),
+        Margin = new Thickness(8, 0, 8, 0),
+        VerticalAlignment = VerticalAlignment.Center,
+        Child = new TextBlock
+        {
+            Text = Localizer.T("Newest"),
+            FontSize = 11,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = Themed("Status.Success")
+        }
+    };
 
     private static string SaveDetails(SaveScanner.SaveSlot save)
     {

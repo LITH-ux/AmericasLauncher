@@ -22,13 +22,15 @@ internal static class BogdyPackage
     public const string VersionFile = "installed-version.txt";
 
     /// <summary>The installed package's folder: the only thing that stays after an install.</summary>
-    public static string Root => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VIctoryBogdy");
+    public static string Root => RunnerInstallPaths.ResolveDedicated(Models.RunnerIds.Bogdy,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VIctoryBogdy"));
 
     public static string ExePath => Path.Combine(Root, Exe);
 
     public const string NvidiaExe = "bogdy-cli.exe";
     public const string NvidiaNewExe = "victory-nvidia.exe";
-    public static string NvidiaRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "victory-bogdy-n");
+    public static string NvidiaRoot => RunnerInstallPaths.ResolveDedicated(RunnerInstallPaths.BogdyNvidiaKey,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "victory-bogdy-n"));
     public static string RootFor(bool nvidia) => nvidia ? NvidiaRoot : Root;
     public static string ExeFor(bool nvidia) => nvidia ? NvidiaExe : Exe;
     public static string ExePathFor(bool nvidia)
@@ -48,8 +50,143 @@ internal static class BogdyPackage
     /// </summary>
     public static string NativeFolderFor(bool nvidia) => Path.Combine(RootFor(nvidia), "native");
 
-    /// <summary>The F10 menu's settings file (the Game Settings window reads and writes it).</summary>
-    public static string SettingsIni => Path.Combine(Root, "data", "7952987A", "settings.ini");
+    /// <summary>The DELUXE (V3.2 DELUXE, V3.3+) folder holding its own data, cache and logs.</summary>
+    public static string DeluxeRoot => Path.Combine(Root, "deluxe");
+    public static string DeluxeDataRoot => Path.Combine(DeluxeRoot, "data");
+    public static string DeluxeCacheRoot => Path.Combine(DeluxeRoot, "cache");
+    public static string DeluxeLogsDir => Path.Combine(DeluxeRoot, "logs");
+
+    /// <summary>The NVIDIA native engine (v1.1.0-nvidia+) keeps its own data, cache and logs under VIctoryBogdy-NVIDIA\nativa.</summary>
+    public static string NvidiaNativeHome => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "VIctoryBogdy-NVIDIA", "nativa");
+    public static string NvidiaNativeDataRoot => Path.Combine(NvidiaNativeHome, "data");
+    public static string NvidiaNativeCacheRoot => Path.Combine(NvidiaNativeHome, "cache");
+    public static string NvidiaNativeLogsDir => Path.Combine(NvidiaNativeHome, "logs");
+
+    /// <summary>True when the installed NVIDIA package is the native v1.1+ engine (nativa.json / PLAY_NVIDIA.ps1 / victory-nvidia.exe without bogdy-cli.exe).</summary>
+    public static bool IsNvidiaNative(string? root = null)
+    {
+        var dir = root ?? NvidiaRoot;
+        return File.Exists(Path.Combine(dir, "nativa.json"))
+            || File.Exists(Path.Combine(dir, "scripts", "PLAY_NVIDIA.ps1"))
+            || (File.Exists(Path.Combine(dir, NvidiaNewExe)) && !File.Exists(Path.Combine(dir, NvidiaExe)));
+    }
+
+    /// <summary>Active data folder for the chosen edition (AMD DELUXE uses deluxe\data; NVIDIA v1.1+ uses VIctoryBogdy-NVIDIA\nativa\data).</summary>
+    public static string DataRootFor(bool nvidia) => nvidia
+        ? (IsNvidiaNative() ? NvidiaNativeDataRoot : Path.Combine(NvidiaRoot, "data"))
+        : (IsDeluxeInstalled() ? DeluxeDataRoot : Path.Combine(Root, "data"));
+
+    /// <summary>Active AMD data folder (deluxe\data for V3.2 DELUXE / V3.3+, otherwise data).</summary>
+    public static string DataRoot => DataRootFor(nvidia: false);
+
+    /// <summary>The F10 menu's settings file for the chosen edition.</summary>
+    public static string SettingsIniFor(bool nvidia) => Path.Combine(DataRootFor(nvidia), "7952987A", "settings.ini");
+
+    /// <summary>The F10 menu's settings file (AMD).</summary>
+    public static string SettingsIni => SettingsIniFor(nvidia: false);
+
+    /// <summary>Prefers PowerShell 7 (pwsh.exe) like Bogdy's own launcher; falls back to Windows PowerShell 5.1.</summary>
+    public static string FindPowerShell()
+    {
+        var pf = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "7", "pwsh.exe");
+        if (File.Exists(pf)) return pf;
+        var pathEnv = Environment.GetEnvironmentVariable("PATH") ?? "";
+        foreach (var dir in pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+        {
+            try
+            {
+                var candidate = Path.Combine(dir.Trim(), "pwsh.exe");
+                if (File.Exists(candidate)) return candidate;
+            }
+            catch { }
+        }
+        return "powershell.exe";
+    }
+
+    /// <summary>
+    /// Seeds deluxe\data from existing data\&lt;title&gt;\{saves,storage} and scripts\default-settings.ini
+    /// before creating an empty settings.ini (mirrors upstream deluxe.rs:seed so saves are never orphaned).
+    /// </summary>
+    public static void SeedDeluxeData(string? root = null)
+    {
+        var dir = root ?? Root;
+        var data = Path.Combine(dir, "deluxe", "data");
+        if (Directory.Exists(data)) return;
+
+        var staging = Path.Combine(dir, "deluxe", "data.new");
+        try
+        {
+            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+            Directory.CreateDirectory(staging);
+
+            var legacyData = Path.Combine(dir, "data");
+            if (Directory.Exists(legacyData))
+            {
+                foreach (var titleDir in Directory.EnumerateDirectories(legacyData))
+                {
+                    var titleName = Path.GetFileName(titleDir);
+                    foreach (var part in new[] { "saves", "storage" })
+                    {
+                        var src = Path.Combine(titleDir, part);
+                        if (!Directory.Exists(src)) continue;
+                        var dst = Path.Combine(staging, titleName, part);
+                        CopyTree(src, dst);
+                    }
+                }
+            }
+
+            var targetTitle = Path.Combine(staging, "7952987A");
+            Directory.CreateDirectory(targetTitle);
+            var defaultIni = Path.Combine(dir, "scripts", "default-settings.ini");
+            var targetIni = Path.Combine(targetTitle, "settings.ini");
+            if (File.Exists(defaultIni)) File.Copy(defaultIni, targetIni, overwrite: true);
+            else File.WriteAllText(targetIni, "");
+
+            Directory.Move(staging, data);
+        }
+        catch
+        {
+            try { if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true); } catch { }
+        }
+    }
+
+    private static void CopyTree(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var file in Directory.EnumerateFiles(from))
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)), overwrite: true);
+        foreach (var sub in Directory.EnumerateDirectories(from))
+            CopyTree(sub, Path.Combine(to, Path.GetFileName(sub)));
+    }
+
+    /// <summary>Matches Bogdy launcher's deluxe::tag_says: v3.2.x-deluxe or any AMD version >= 3.3.</summary>
+    public static bool IsDeluxeTag(string? tag)
+    {
+        if (string.IsNullOrWhiteSpace(tag)) return false;
+        var trimmed = tag.Trim();
+        var dash = trimmed.IndexOf('-');
+        var core = dash >= 0 ? trimmed[..dash] : trimmed;
+        var pre = dash >= 0 ? trimmed[(dash + 1)..] : "";
+        bool HasPre(string word) => pre.Equals(word, StringComparison.OrdinalIgnoreCase)
+            || pre.StartsWith(word + ".", StringComparison.OrdinalIgnoreCase);
+        if (HasPre("nvidia")) return false;
+        if (HasPre("deluxe")) return true;
+        var parts = core.TrimStart('v', 'V').Split('.');
+        return parts.Length >= 2
+            && int.TryParse(parts[0], out var major)
+            && int.TryParse(parts[1], out var minor)
+            && (major > 3 || (major == 3 && minor >= 3));
+    }
+
+    public static bool IsDeluxeInstalled(string? root = null)
+    {
+        var dir = root ?? Root;
+        return Directory.Exists(Path.Combine(dir, "deluxe", "data"))
+            || File.Exists(Path.Combine(dir, "deluxe.json"))
+            || IsDeluxeTag(InstalledTagFor(nvidia: false));
+    }
 
     /// <summary>The tag of the installed package, or null when none is installed.</summary>
     public static string? InstalledTag => InstalledTagFor(nvidia: false);
@@ -187,18 +324,46 @@ internal static class BogdyPackage
                          ?? throw new InvalidDataException(nvidia ? $"{NvidiaNewExe} / {NvidiaExe} is not in the package." : $"{ExeFor(nvidia)} is not in the package.");
 
             log($"Copying into {root}...");
+            RunnerPackage.RequireRealFolder(root);
             Directory.CreateDirectory(root);
+            foreach (var name in new[] { GameFolderFile, VersionFile })
+                if (new FileInfo(Path.Combine(root, name)).LinkTarget != null)
+                    throw new IOException("Cannot replace linked package metadata: " + name);
             var copied = Merge(source, root, log);
+            if (!nvidia && (RunnerInstallPaths.TryGet(Models.RunnerIds.Bogdy, out _) ||
+                !string.IsNullOrWhiteSpace(RunnerService.CustomRunnersRoot))) PreparePortableAmd(root);
             File.WriteAllText(Path.Combine(root, GameFolderFile), gameFolder);
             File.WriteAllText(Path.Combine(root, VersionFile), release.Tag);
             log($"{copied} file(s) copied; the player's data and mods are kept.");
-            if (!nvidia && !File.Exists(Path.Combine(root, Play))) log($"[!!] {Play} is not in this package.");
+            if (!nvidia
+                && !File.Exists(Path.Combine(root, Play))
+                && !File.Exists(Path.Combine(root, "scripts", "PLAY_AMD.ps1")))
+                log($"[!!] {Play} is not in this package.");
+            if (nvidia
+                && !File.Exists(Path.Combine(root, "scripts", "PLAY_NVIDIA.ps1"))
+                && !File.Exists(Path.Combine(root, NvidiaExe)))
+                log("[!!] Neither scripts\\PLAY_NVIDIA.ps1 nor bogdy-cli.exe is in this package.");
         }
         finally
         {
             try { if (Directory.Exists(work)) Directory.Delete(work, recursive: true); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log("Temporary files kept: " + work); }
         }
+    }
+
+    // The upstream script refers to LocalAppData for its working copies.
+    // Resolve those paths relative to the installed package when it is relocated.
+    internal static void PreparePortableAmd(string root)
+    {
+        var script = Path.Combine(root, "scripts", "PLAY_AMD.ps1");
+        if (!File.Exists(script)) return;
+        RunnerPackage.RequireRealFolder(Path.GetDirectoryName(script)!);
+        if (new FileInfo(script).LinkTarget != null) throw new IOException("Cannot change a linked script: " + script);
+        var original = File.ReadAllText(script);
+        var portable = original
+            .Replace("$mine = Join-Path $env:LOCALAPPDATA 'VIctoryBogdy\\deluxe'", "$mine = Join-Path $root 'deluxe'", StringComparison.Ordinal)
+            .Replace("$theirs = Join-Path $env:LOCALAPPDATA 'VIctoryBogdy\\data'", "$theirs = Join-Path $root 'data'", StringComparison.Ordinal);
+        if (portable != original) File.WriteAllText(script, portable, new UTF8Encoding(false));
     }
 
     /// <summary>The folder of the unpacked package: the one that holds its program (the zip's root or one folder below it).</summary>
@@ -220,8 +385,13 @@ internal static class BogdyPackage
             var rel = Path.GetRelativePath(source, file);
             if (rel.Equals(GameFolderFile, StringComparison.OrdinalIgnoreCase) || rel.Equals(VersionFile, StringComparison.OrdinalIgnoreCase)) continue;
             var top = rel.Split(Path.DirectorySeparatorChar)[0];
-            var keepExisting = top.Equals("data", StringComparison.OrdinalIgnoreCase) || top.Equals("mods", StringComparison.OrdinalIgnoreCase);
+            var keepExisting = top.Equals("data", StringComparison.OrdinalIgnoreCase)
+                || top.Equals("mods", StringComparison.OrdinalIgnoreCase)
+                || top.Equals("deluxe", StringComparison.OrdinalIgnoreCase)
+                || top.Equals("nativa", StringComparison.OrdinalIgnoreCase);
             var dest = Path.Combine(target, rel);
+            RunnerPackage.RequireRealFolder(Path.GetDirectoryName(dest)!);
+            if (new FileInfo(dest).LinkTarget != null) throw new IOException("Cannot replace a linked file: " + dest);
             if (File.Exists(dest) && (keepExisting || SameContent(file, dest))) continue;
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             File.Copy(file, dest, overwrite: true);

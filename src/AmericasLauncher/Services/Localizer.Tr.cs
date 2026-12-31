@@ -5,6 +5,11 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string TrData = """
+No install folder is available for this selection. ||| Bu seçim için kullanılabilir bir kurulum klasörü yok.
+Folders found for {0} ||| {0} için bulunan klasörler
+Searching for {0} folders on this PC… ||| Bu bilgisayarda {0} klasörleri aranıyor…
+No {0} folders were found. Enter a path above or select Browse. ||| {0} için klasör bulunamadı. Yukarıya bir yol girin veya Gözat'ı seçin.
+Select a folder for {0}, or enter a path above. ||| {0} için bir klasör seçin veya yukarıya bir yol girin.
 Actions ||| İşlemler
 Updates ||| Güncellemeler
 Check for all updates ||| Tüm güncellemeleri denetle
@@ -1076,13 +1081,13 @@ soon ||| yakında
 Update Available ||| Güncelleme mevcut
 Launcher Language ||| Launcher dili
 Show Runners Name: ON ||| Runner adını göster: AÇIK
-Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| Bir oyun çalışırken Discord'da runner adını gösterir. Yalnızca GTA VI göstermek için kapatın.
+Show the runner's name on Discord while a game is running. Turn this off to only show Game Name. ||| Bir oyun çalışırken Discord'da runner adını gösterir. Yalnızca Game Name göstermek için kapatın.
 Pipeline / shared cache for CNF ||| CNF için pipeline / ortak önbellek
 Pipeline / shared cache for Original CNF ||| Original CNF için pipeline / ortak önbellek
 Pipeline / shared cache for Larpcity ||| Larpcity için pipeline / ortak önbellek
 Pipeline / shared cache for Larp-AMD ||| Larp-AMD için pipeline / ortak önbellek
 Show your Americas Launcher status on Discord while the launcher is open. ||| Launcher açıkken Americas Launcher durumunu Discord'da göster.
-Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| Oyun çalışırken etkin derleme adını Discord'da göster. Yalnızca GTA VI göstermek için kapatın.
+Show the active build name on Discord while a game is running. Turn this off to only show Game Name. ||| Oyun çalışırken etkin derleme adını Discord'da göster. Yalnızca Game Name göstermek için kapatın.
 If Windows Security flags Original CNF, keep the file blocked. Check the download source and ask the runner’s maintainers to review the alert before running it. ||| Windows Güvenliği, Original CNF için uyarı verirse dosyanın engelini kaldırmayın. İndirme kaynağını kontrol edin ve çalıştırmadan önce geliştiricilerden uyarıyı incelemelerini isteyin.
 Mods for CNF may not work yet. This has not been tested. ||| CNF modları henüz çalışmayabilir. Test edilmedi.
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\CNF-Larp\mods. Eksikse launcher oluşturur. Klasör burada değiştirilemez.
@@ -2494,7 +2499,7 @@ Update now ||| Şimdi güncelle
 VIctory - Bogdy ||| VIctory - Bogdy
 Version: - ||| Sürüm: -
 ViceX ||| ViceX
-ViceX is a free story mode trainer for GTA VI: 438 options in 12 languages, no telemetry. Press ||| ViceX, GTA VI hikâye modu için ücretsiz bir trainer'dır: 12 dilde 438 seçenek, telemetri yok. Menüyü açmak için oyunda
+ViceX is a free story mode trainer for the game: 438 options in 12 languages, no telemetry. Press ||| ViceX, hikâye modu için ücretsiz bir trainer'dır: 12 dilde 438 seçenek, telemetri yok. Menüyü açmak için oyunda
 in the game to open the menu. ||| tuşuna basın.
 Vise Mod ||| Vise Mod
 Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod, trainer menüsünün, Luau betiklerinin ve birçok modun üzerinde çalıştığı betik genişleticidir. Trainer menüsünü oyunda şu tuşla açın:
@@ -2727,7 +2732,7 @@ Puts real brands on the things the game made up: real car, bike, boat, helicopte
 No lamp star glare ||| Lambalarda yıldız parlaması yok
 iPhone 18 Pro in game ||| Oyunda iPhone 18 Pro
 Removes the ugly star-shaped glare around bright lamps. It is a single VISE script that is copied into the scripts folder of each runner you pick, and your game files are not changed. In game, press Ctrl+L to switch between: flares off (the default), lamp flares and halos off, flares, halos and bloom off, and the original look. Delete removes the script. ||| Parlak lambaların etrafındaki çirkin yıldız şeklindeki parlamayı kaldırır. Seçtiğiniz her runner'ın scripts klasörüne kopyalanan tek bir VISE scriptidir; oyun dosyalarınız değiştirilmez. Oyunda Ctrl+L ile modlar arasında geçiş yapın: parlamalar kapalı (varsayılan), lamba parlamaları ve haleler kapalı, parlama, hale ve bloom kapalı, ve orijinal görünüm. Silme, scripti kaldırır.
-Turns the phone in GTA VI into a white iPhone 18 Pro: a new 3D model, an iOS home screen, official icons and screens for the apps, iPhone wallpapers and the Apple logo in shops. It is a VISE mod, so only runners with VISE installed are offered. Install copies it into the folder with vise_core.dll of each runner you pick, in a console window: press Enter when it is done. Your game files are not changed. Delete runs the mod's own uninstaller. ||| GTA VI'daki telefonu beyaz bir iPhone 18 Pro'ya dönüştürür: yeni 3D model, iOS ana ekranı, uygulamalar için resmi simgeler ve ekranlar, iPhone duvar kağıtları ve mağazalarda Apple logosu. Bir VISE modudur, bu yüzden yalnızca VISE kurulu runner'lar sunulur. Install, modu seçtiğiniz her runner'ın vise_core.dll bulunan klasörüne bir konsol penceresinde kurar: bitince Enter'a basın. Oyun dosyalarınız değiştirilmez. Silme, modun kendi kaldırıcısını çalıştırır.
+Turns the phone in the game into a white iPhone 18 Pro: a new 3D model, an iOS home screen, official icons and screens for the apps, iPhone wallpapers and the Apple logo in shops. It is a VISE mod, so only runners with VISE installed are offered. Install copies it into the folder with vise_core.dll of each runner you pick, in a console window: press Enter when it is done. Your game files are not changed. Delete runs the mod's own uninstaller. ||| oyundaki telefonu beyaz bir iPhone 18 Pro'ya dönüştürür: yeni 3D model, iOS ana ekranı, uygulamalar için resmi simgeler ve ekranlar, iPhone duvar kağıtları ve mağazalarda Apple logosu. Bir VISE modudur, bu yüzden yalnızca VISE kurulu runner'lar sunulur. Install, modu seçtiğiniz her runner'ın vise_core.dll bulunan klasörüne bir konsol penceresinde kurar: bitince Enter'a basın. Oyun dosyalarınız değiştirilmez. Silme, modun kendi kaldırıcısını çalıştırır.
 Needs VISE 0.9 or newer. Turn it on or off with Ctrl+L while playing. ||| VISE 0.9 veya üstü gerekir. Oyun sırasında Ctrl+L ile açıp kapatın.
 Needs game build 1.0.2.1 and VISE 1.0.0 or newer for the iOS home screen. Signal, Wi-Fi and battery are part of the wallpaper and do not change. ||| iOS ana ekranı için oyun sürümü 1.0.2.1 ve VISE 1.0.0 veya üstü gerekir. Sinyal, Wi-Fi ve pil duvar kağıdının parçasıdır, değişmez.
 Snow in Leonida, F11 ||| Leonida'da kar, F11
@@ -2737,7 +2742,7 @@ Key: F11. Works on game build 1.0.2.1 only. Distant fields can stay green, and f
 Expands every base garage to 99 spots and raises the limit of registered vehicles from 40 to 400 (one tower garage keeps its original size). It is a VISE mod: AllGarages99.asi is copied into the plugins folder of each runner you pick. It works by itself, with no key to press. Delete removes the file. ||| Tüm ana garajları 99 yere genişletir ve kayıtlı araç sınırını 40'tan 400'e çıkarır (bir kule garajı orijinal boyutunda kalır). Bir VISE modudur: AllGarages99.asi, seçtiğiniz her runner'ın plugins klasörüne kopyalanır. Kendiliğinden çalışır, tuşa basmanız gerekmez. Silme, dosyayı kaldırır.
 Needs VISE 0.6.0 or newer. Back up your save before you install or delete it. Tested by its author with VODKA. ||| VISE 0.6.0 veya üstü gerekir. Kurmadan veya silmeden önce kaydınızı yedekleyin. Yazarı tarafından VODKA ile test edildi.
 Call 911 from your phone ||| Telefondan 911'i arayın
-Adds a 911 app to your phone in GTA VI: call the police, the fire department or an ambulance, and they drive to you and deal with what is happening around you. A Tow Truck contact sends a tow truck for your car or the nearest wreck. It is a VISE script that is copied with its sounds into the scripts folder of each runner you pick. Delete removes them. ||| GTA VI'daki telefonunuza bir 911 uygulaması ekler: polisi, itfaiyeyi veya ambulansı arayın; yanınıza gelip etrafınızda olanlarla ilgilenirler. Tow Truck kişisi, arabanız veya en yakın hurda için çekici gönderir. Sesleriyle birlikte seçtiğiniz her runner'ın scripts klasörüne kopyalanan bir VISE scriptidir. Silme, bunları kaldırır.
+Adds a 911 app to your phone in the game: call the police, the fire department or an ambulance, and they drive to you and deal with what is happening around you. A Tow Truck contact sends a tow truck for your car or the nearest wreck. It is a VISE script that is copied with its sounds into the scripts folder of each runner you pick. Delete removes them. ||| oyundaki telefonunuza bir 911 uygulaması ekler: polisi, itfaiyeyi veya ambulansı arayın; yanınıza gelip etrafınızda olanlarla ilgilenirler. Tow Truck kişisi, arabanız veya en yakın hurda için çekici gönderir. Sesleriyle birlikte seçtiğiniz her runner'ın scripts klasörüne kopyalanan bir VISE scriptidir. Silme, bunları kaldırır.
 Needs VISE 0.9.0 or newer and game build 1.0.2.1. ||| VISE 0.9.0 veya üstü ve oyun sürümü 1.0.2.1 gerekir.
 Back up your save first: without this mod the game may drop vehicles above its normal garage limit. ||| Önce kaydınızı yedekleyin: bu mod olmadan oyun, normal garaj sınırının üstündeki araçları silebilir.
 Burning plane wrecks ||| Yanan uçak enkazları
@@ -2747,7 +2752,7 @@ Homes, cars and businesses ||| Evler, arabalar ve işletmeler
 Live in Vice City: buy homes, furniture, garages, businesses, cars, clothes and pets from the game's own phone, then live in them, with a career and an underworld. It is a VISE mod for the phone apps, so only runners with VISE installed are offered. Install runs the mod's own installer in a console window for each runner you pick: answer its questions and press Enter when it is done. Delete removes the mod and keeps what you own. ||| Vice City'de yaşayın: oyunun telefonundan ev, mobilya, garaj, işletme, araba, kıyafet ve evcil hayvan satın alıp onlarla yaşayın; kariyer ve yeraltı dünyası da var. Telefon uygulamaları için bir VISE modudur, bu yüzden yalnızca VISE kurulu runner'lar sunulur. Install, seçtiğiniz her runner için modun kendi kurucusunu bir konsol penceresinde çalıştırır: sorularını yanıtlayın ve bitince Enter'a basın. Silme, modu kaldırır ve sahip olduklarınızı korur.
 Needs VISE 0.6 or newer (skip 0.9.0) and Microsoft Edge WebView2. The download is about 330 MB. Tested by its developer only on VODKA, larp-more-better and Tequila; other runners with VISE are offered but untested. ||| VISE 0.6 veya üstü (0.9.0 hariç) ve Microsoft Edge WebView2 gerekir. İndirme yaklaşık 330 MB. Geliştiricisi yalnızca VODKA, larp-more-better ve Tequila'da test etti; VISE kurulu diğer runner'lar da sunulur ama test edilmedi.
 AI NPCs (VISE plugin) ||| Yapay zekâ NPC'ler (VISE eklentisi)
-AI NPCs for GTA VI story mode ||| GTA VI hikâye modu için yapay zekâ NPC'ler
+AI NPCs for story mode ||| hikâye modu için yapay zekâ NPC'ler
 ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET bir VISE eklentisidir. Önce runner'da Vise Mod kurulu olmalıdır.
 NPC styles in shops ||| Mağazalarda NPC stilleri
 NPC styles and clothes in shops ||| Mağazalarda NPC stilleri ve kıyafetleri
@@ -2765,5 +2770,35 @@ Classic (3.x) | Native ||| Klasik (3.x) | Native
 Suspect is not installed. Click Install first. ||| Suspect kurulu değil. Önce Install'a tıklayın.
 Use Suspect Classic (3.x) ||| Suspect Classic (3.x) kullan
 Use Suspect Native ||| Suspect Native kullan
+Manage installed runners, disk usage, cache/pipeline folders, and move locations. ||| Yüklü runner'ları, disk kullanımını, cache/pipeline klasörlerini ve taşıma konumlarını yönetin.
+No runners are installed yet. Install a runner on the Launch Game page first. ||| Henüz kurulu runner yok. Önce Launch Game sayfasından bir runner kurun.
+Installed runners and the mods currently found in each one. Click a launcher mod to jump to its card. ||| Kurulu runner'lar ve her birinde bulunan modlar. Kartına gitmek için bir launcher moduna tıklayın.
+Total runner size ||| Toplam runner boyutu
+Cache / Pipeline size ||| Cache / Pipeline boyutu
+Clear Cache/Pipeline ||| Cache/Pipeline Temizle
+Uninstall Runner ||| Runner'ı Kaldır
+Calculating... ||| Hesaplanıyor...
+No mods installed for this runner yet. ||| Bu runner için henüz kurulu mod yok.
+No mods ||| Mod yok
+1 mod ||| 1 mod
+Soon ||| Yakında
+Add runner to Shared saves ||| Shared saves'e runner ekle
+Choose a runner to join Shared saves: ||| Shared saves'e eklenecek runner'ı seçin:
+All runners with saves for this game are already using Shared saves. ||| Bu oyun için kaydı olan tüm runner'lar zaten Shared saves kullanıyor.
+Choose a save from Backup History or Shared Saves: ||| Backup History veya Shared Saves'ten bir kayıt seçin:
+No runners are installed yet. Install a runner first. ||| Henüz kurulu runner yok. Önce bir runner kurun.
+Display & Upscaling ||| Görüntü ve Yükseltme
+Latency & World ||| Gecikme ve Dünya
+Latency, Ray Tracing & World ||| Gecikme, Işın İzleme ve Dünya
+Post-Processing & Features ||| İşleme Sonrası ve Özellikler
+Features, Post-Processing & DLC ||| Özellikler, İşleme Sonrası ve DLC
+Open settings.ini ||| settings.ini dosyasını aç
+Nvidia Shader Heap ||| Nvidia Shader Heap
+DLC: Ultimate Edition ||| DLC: Ultimate Edition
+DLC: Vice City Pack ||| DLC: Vice City Pack
+Uninstall runtime ||| Runtime kaldır
+Download Game ||| Oyunu İndir
+Check setup ||| Kurulumu kontrol et
+Like ||| Beğen
 """;
 }

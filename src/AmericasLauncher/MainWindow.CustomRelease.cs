@@ -17,7 +17,7 @@ public partial class MainWindow
     private readonly CustomReleaseCache _customReleases = new(profile => GitHubReleases.ListAsync(profile));
 
     private bool CustomHasReleases(RunnerProfile? profile) =>
-        HasReleaseMenu(profile) && _customReleases.Cached(profile).Any(release => release.Usable != null);
+        profile != null && HasReleaseMenu(profile) && _customReleases.Cached(profile).Any(release => release.Usable != null);
 
     /// <summary>Reads the releases in the background; the card's buttons follow once the answer is there.</summary>
     private async Task LoadCustomReleasesAsync(RunnerProfile profile)
@@ -38,9 +38,9 @@ public partial class MainWindow
     {
         if (CustomReleaseButton == null) return;
         var profile = SelectedProfile;
-        var installed = HasReleaseMenu(profile) ? RunnerService.ReadRelease(profile) : null;
+        var installed = profile != null && HasReleaseMenu(profile) ? RunnerService.ReadRelease(profile) : null;
         // Vodka Continued: the dock's Install / Update button already opens the release menu, so no second button.
-        var show = HasReleaseMenu(profile) && profile.Definition.Id != RunnerIds.VodkaContinued
+        var show = profile != null && HasReleaseMenu(profile) && profile.Definition.Id != RunnerIds.VodkaContinued
             && profile.Definition.Offers(InstallationKind.GitHubRelease)
             && RunnerService.LinkedExe(profile) == null && !IsMissingCustomUrl(profile) && (CustomHasReleases(profile) || installed != null);
         CustomReleaseButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;

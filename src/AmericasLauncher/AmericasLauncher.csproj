@@ -8,8 +8,8 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>AmericasLauncher</AssemblyName>
     <RootNamespace>AmericasLauncher</RootNamespace>
-    <!-- Fallback only. Release builds pass -p:Version from the tag; local builds take it from the nearest git tag (below). -->
-    <_FallbackVersion>3.0.5</_FallbackVersion>
+    <!-- Local builds use this version until a newer release tag is available. Release builds pass -p:Version. -->
+    <_FallbackVersion>3.7.0</_FallbackVersion>
     <Version>$(_FallbackVersion)</Version>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>assets\americas-logo.ico</ApplicationIcon>
@@ -57,9 +57,9 @@
   </ItemGroup>
 
   <!--
-    Local builds (dotnet run / build) use the nearest version tag (vX.Y.Z; other tags, prereleases such as v3.0.6-rc1 and four-part tags are skipped), such as v3.0.5, as the version, so the app and its
-    update check see the same version as the release. It runs only while Version is still the fallback, so a
-    -p:Version passed on the command line (release.yml) is kept. Without git, or with no vX.Y.Z tag, the fallback is used.
+    Local builds use the nearest version tag (vX.Y.Z) when it is at least the fallback version.
+    Other tags, prereleases and four-part tags are skipped. A -p:Version passed on the command
+    line (release.yml) is kept. Without git or a suitable tag, the fallback is used.
   -->
   <Target Name="VersionFromGitTag" BeforeTargets="GetAssemblyVersion" Condition="'$(Version)' == '$(_FallbackVersion)'">
     <Exec Command="git describe --tags --abbrev=0 --match &quot;[vV][0-9]*.[0-9]*.[0-9]*&quot; --exclude &quot;[vV]*[!0-9.]*&quot; --exclude &quot;*.*.*.*&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" EchoOff="true"
@@ -68,7 +68,10 @@
       <Output TaskParameter="ExitCode" PropertyName="_GitTagExit" />
     </Exec>
     <PropertyGroup Condition="'$(_GitTagExit)' == '0' and $([System.Text.RegularExpressions.Regex]::IsMatch('$(_GitTag)', '^[vV]?\d+\.\d+\.\d+$'))">
-      <Version>$(_GitTag.TrimStart('v').TrimStart('V'))</Version>
+      <_GitTagVersion>$(_GitTag.TrimStart('v').TrimStart('V'))</_GitTagVersion>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_GitTagVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(_GitTagVersion)', '$(_FallbackVersion)'))">
+      <Version>$(_GitTagVersion)</Version>
     </PropertyGroup>
   </Target>
 

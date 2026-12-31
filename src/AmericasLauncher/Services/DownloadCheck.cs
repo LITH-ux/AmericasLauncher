@@ -96,6 +96,23 @@ internal static class DownloadCheck
         return all.Count == 1 && assets.GetArrayLength() == 1 ? [all[0].Value.ToLowerInvariant()] : [];
     }
 
+    private static bool IsSumsAssetName(string name) =>
+        name.Equals("SHA256SUMS.txt", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("SHA256SUMS", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("SHA256.txt", StringComparison.OrdinalIgnoreCase)
+        || name.Equals("checksums.txt", StringComparison.OrdinalIgnoreCase)
+        || name.EndsWith(".sha256", StringComparison.OrdinalIgnoreCase)
+        || name.EndsWith(".sha256sum", StringComparison.OrdinalIgnoreCase);
+
+    internal static string[] ParseSumsText(string sumsText, string file)
+    {
+        var n = Regex.Escape(file);
+        return Regex.Matches(sumsText, $@"^[ \t]*([0-9a-fA-F]{{64}})[ \t]+\*?{n}[ \t\r]*$", RegexOptions.IgnoreCase | RegexOptions.Multiline)
+            .Select(m => m.Groups[1].Value.ToLowerInvariant())
+            .Distinct()
+            .ToArray();
+    }
+
     private static async Task<string[]> PublishedAsync(HttpClient http, string api, string file, CancellationToken ct)
     {
         try
@@ -103,7 +120,30 @@ internal static class DownloadCheck
             using var request = new HttpRequestMessage(HttpMethod.Get, api);
             request.Headers.UserAgent.ParseAdd("AmericasLauncher");
             using var response = await http.SendAsync(request, ct);
-            return response.IsSuccessStatusCode ? PublishedHashes(await response.Content.ReadAsStringAsync(ct), file) : [];
+            if (!response.IsSuccessStatusCode) return [];
+
+            var json = await response.Content.ReadAsStringAsync(ct);
+            var direct = PublishedHashes(json, file);
+            if (direct.Length > 0) return direct;
+
+            // Fall back to a published SHA256SUMS.txt / *.sha256 asset (used by Vodka Continued & other Gitea/Forgejo releases).
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("assets", out var assets))
+                return [];
+            foreach (var asset in assets.EnumerateArray())
+            {
+                var name = asset.TryGetProperty("name", out var nm) && nm.ValueKind == JsonValueKind.String ? nm.GetString() : null;
+                var dl = asset.TryGetProperty("browser_download_url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
+                if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(dl) || !IsSumsAssetName(name)) continue;
+
+                using var sumsReq = new HttpRequestMessage(HttpMethod.Get, dl);
+                sumsReq.Headers.UserAgent.ParseAdd("AmericasLauncher");
+                using var sumsResp = await http.SendAsync(sumsReq, ct);
+                if (!sumsResp.IsSuccessStatusCode) continue;
+                var found = ParseSumsText(await sumsResp.Content.ReadAsStringAsync(ct), file);
+                if (found.Length > 0) return found;
+            }
+            return [];
         }
         // Offline, rate limited or an unreadable answer: the file counts as unchecked, never as passed.
         catch (Exception ex) when (ex is HttpRequestException or JsonException or IOException) { return []; }

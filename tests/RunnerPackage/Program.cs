@@ -36,6 +36,22 @@ try
         throw new Exception("Invalid install succeeded");
     }
 
+    // Relocated releases merge their files without replacing player data or unrelated files.
+    var release = Path.Combine(root.FullName, "release");
+    Directory.CreateDirectory(Path.Combine(release, "data"));
+    File.WriteAllText(Path.Combine(release, "data", "save"), "progress");
+    File.WriteAllText(Path.Combine(release, "unrelated.txt"), "mine");
+    File.WriteAllText(Path.Combine(release, "runner.exe"), "old");
+    RunnerPackage.Install(Zip(("wrapper/runner.exe", "new"), ("wrapper/data/save", "default"),
+        ("wrapper/data/new", "added")), release, null,
+        name => name.Replace('\\', '/').StartsWith("data/", StringComparison.OrdinalIgnoreCase),
+        stage => { if (!File.Exists(Path.Combine(stage, "runner.exe"))) throw new InvalidDataException(); });
+    if (File.ReadAllText(Path.Combine(release, "data", "save")) != "progress"
+        || File.ReadAllText(Path.Combine(release, "unrelated.txt")) != "mine"
+        || File.ReadAllText(Path.Combine(release, "runner.exe")) != "new"
+        || File.ReadAllText(Path.Combine(release, "data", "new")) != "added")
+        throw new Exception("Relocated release did not preserve player files.");
+
     Reject(Zip(("notes", "no binary")));
     Reject(Zip((runner, "")));
     Reject(Zip(("a/" + runner, "one"), ("b/" + runner, "two")));

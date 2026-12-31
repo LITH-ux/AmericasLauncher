@@ -53,7 +53,7 @@ public partial class MainWindow
         catch { return false; }
     }
 
-    private string? DarnerDataHome() => DarnerFolders.Read(_config.DarnerFolder).Data;
+    private string? DarnerDataHome() => DarnerFolders.Read(DarnerInstallFolder).Data;
     private string? FindSavesFolder() => FindSavesFolderIn(DarnerDataHome());
 
     private static string FileListText(string root, out int count, bool filesOnly, bool topLevelOnly = false)
@@ -143,6 +143,24 @@ public partial class MainWindow
         RefreshViseFilePanels();
         RefreshLivingPanel();
         RefreshCarswapPanels();
+        RefreshTennisAnyone();
+        RefreshLeonidaPatrol();
+        RefreshGtoZombie();
+        RefreshLeonidaOutfitters();
+        RefreshLocalInteractive();
+        RefreshExtendedShopsPanel();
+        RefreshMoreAppSlotsPanel();
+        RefreshViceHustlingPanel();
+        RefreshViceNetPanel();
+        RefreshViEmotesPanel();
+        _ = RefreshModLikesFromServerAsync();
+        RefreshDiscordPhone();
+        RefreshAutoIndicators();
+        RefreshImmersiveLights();
+        RefreshRadioVolume();
+        RefreshRealisticDamage();
+        RefreshRealisticGuns();
+        RefreshCarSutraPanel();
         // The mods folder is never created here: it appears only when the runner makes it (or on install).
         _modsFolder = Path.Combine(VictoryHome(), "mods");
         ModsPathBox.Text = _modsFolder;
@@ -178,6 +196,7 @@ public partial class MainWindow
         SetModsBox(CnfModsPathBox, CnfModsOpenButton, CnfModsPath, onlyWhenInstalled: true);
         SetModsBox(ModsCommunityPathBox, ModsCommunityOpenButton, CnfCommunityModsPath, onlyWhenInstalled: true);
         SetModsBox(ModsLmbPathBox, ModsLmbOpenButton, LmbModsPath, onlyWhenInstalled: true);
+        SetModsBox(ModsWingVInPathBox, ModsWingVInOpenButton, WingVInService.ModsDir, onlyWhenInstalled: true);
         SetModsBox(ModsAmdPathBox, ModsAmdOpenButton, CnfAmdModsPath, onlyWhenInstalled: true);
         SetModsBox(ModsGimzzyPathBox, ModsGimzzyOpenButton, CnfGimzzyModsPath, onlyWhenInstalled: true);
     }
@@ -206,6 +225,16 @@ public partial class MainWindow
 
     private void ModsLmbClear_Click(object sender, RoutedEventArgs e) =>
         ClearModsFolder(LmbModsPath, BuiltInRunners.Lmb.Title, () => { _config.WorldSmithInstalled.Remove(RunnerIds.Lmb); _config.AchievementsInstalled.Remove(RunnerIds.Lmb); });
+
+    private void ModsWingVInOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (Directory.Exists(WingVInService.ModsDir)) OpenFolder(WingVInService.ModsDir);
+    }
+
+    private void ModsWingVInRefresh_Click(object sender, RoutedEventArgs e) => RefreshCnfModsBoxes();
+
+    private void ModsWingVInClear_Click(object sender, RoutedEventArgs e) =>
+        ClearModsFolder(WingVInService.ModsDir, BuiltInRunners.WingVIn.Title, null);
 
     private void ModsAmdOpen_Click(object sender, RoutedEventArgs e)
     {
@@ -259,17 +288,17 @@ public partial class MainWindow
         return false;
     }
 
-    private bool DedicatedModsFolder(string folder)
+    private bool DedicatedModsFolder(string folder, string? rdnaRoot = null)
     {
         var roots = new[] { VictoryHome(), VictoryBasedHome(), RunnerService.VodkaRootDirectory, CnfOriginalFolder,
-            CnfCommunityFolder, LmbService.Root, CnfAmdFolder, CnfGimzzyFolder, MiniXsService.Dir };
+            CnfCommunityFolder, LmbService.Root, WingVInService.Dir, CnfAmdFolder, CnfGimzzyFolder, MiniXsService.Dir };
         var installation = Paths.IsPortable && AtOrUnder(folder, Paths.DataHome) ? null : AppContext.BaseDirectory;
         var protectedPaths = new[] { _config.GameFolder, _config.GameExe, Paths.Root, installation, VodkaDataHome(), RedirectedVodkaRoot(RuntimeVodkaProfile()),
-            _config.DarnerFolder, _config.ReVIctoryFolder, ReVIctoryLocalFolder, FoxHoundRoot, AnachronicRoot,
+            DarnerInstallFolder, ReVictoryInstallFolder, ReVIctoryLocalFolder, FoxHoundRoot, AnachronicRoot,
             RunnerService.CustomCacheRoot, RunnerService.CustomRunnersRoot,
             Environment.GetEnvironmentVariable("VICTORY_DATA_DIR"), Environment.GetEnvironmentVariable("DARNER_DATA_DIR"),
             Environment.GetEnvironmentVariable("LARP_DATA_DIR"), Environment.GetEnvironmentVariable("LARP_MNK_BINDINGS") };
-        return ModsFolder.IsDedicated(folder, roots, protectedPaths.Concat(
+        return ModsFolder.IsDedicated(folder, rdnaRoot == null ? roots : roots.Append(rdnaRoot), protectedPaths.Concat(
                 _runnerRegistry.ProfilesWithSourceFolders.Select(RunnerService.SourceDir).Concat(StoragePaths.ProtectedFolders())));
     }
 

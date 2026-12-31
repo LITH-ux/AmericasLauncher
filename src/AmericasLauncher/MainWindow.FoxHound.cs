@@ -82,6 +82,7 @@ public partial class MainWindow
     private async void FoxHoundInstallLast_Click(object sender, RoutedEventArgs e)
     {
         FoxHoundInstallMenu.IsOpen = false;
+        if (!FoxHoundInstalled && !ConfirmFirstInstallLocation(RunnerIds.FoxHound)) return;
         await FoxHoundInstallAsync(null, null);
     }
 

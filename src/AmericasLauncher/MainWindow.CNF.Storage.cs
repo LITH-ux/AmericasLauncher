@@ -232,6 +232,7 @@ public partial class MainWindow
                 $"All files, including saves and mods, will stay in the old folder.\n\n{CnfFolderFor(runner)}",
                 "Folders", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes || !CanChangeCnfFolder()) return;
         SetCnfTag(runner, "");
+        _storage.SetInstallFolder(RunnerRegistry.CnfId(runner), null);
         CnfSetFolder(runner, target);
     }
 

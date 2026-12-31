@@ -231,7 +231,7 @@ internal static partial class StorageChecks
         var source = f.At("import");
         var file = f.Put(Path.Combine(source, "series-x.cmd"));
         var target = f.At("CNF-Larp");
-        var selected = f.At("home", "CNF-Larp");
+        var selected = f.At("runners", "CNF-Larp");
         var sharedSource = Directory.CreateDirectory(f.At("shared", "import")).FullName;
         var plan = f.Storage.PlanOriginalCnfRename(source)!;
         Check(plan.Destination == target && File.Exists(file) && !Directory.Exists(target), "CNF rename planning only derives the sibling");
@@ -256,7 +256,7 @@ internal static partial class StorageChecks
     internal static async Task CnfGuards()
     {
         using var f = new StorageFixture();
-        var source = f.At("home", "CNF-Larp-AMD");
+        var source = f.At("runners", "CNF-Larp-AMD");
         var exe = f.Put(Path.Combine(source, "bin", "larp.exe"));
         var picked = Directory.CreateDirectory(f.At("picked")).FullName;
         var target = Path.Combine(picked, Path.GetFileName(source));
@@ -266,11 +266,11 @@ internal static partial class StorageChecks
         var stale = Directory.CreateDirectory(f.At("stale")).FullName;
         f.Put(Path.Combine(stale, "old.exe"));
         await Refused(MoveBlockReason.Changed, () => Move(stale, picked), "CNF rejects stale source");
-        await Refused(MoveBlockReason.DestinationOccupied, () => Move(source, f.At("home")),
+        await Refused(MoveBlockReason.DestinationOccupied, () => Move(source, f.At("runners")),
             "CNF refuses its existing folder");
         var nestedSource = Directory.CreateDirectory(Path.Combine(source, "nested")).FullName;
         f.Config.CnfAmdFolder = nestedSource;
-        await Refused(MoveBlockReason.DestinationOccupied, () => Move(nestedSource, f.At("home")),
+        await Refused(MoveBlockReason.DestinationOccupied, () => Move(nestedSource, f.At("runners")),
             "CNF rejects an ancestor destination");
         f.Config.CnfAmdFolder = "";
         using (f.Shared.Lock())
@@ -284,7 +284,7 @@ internal static partial class StorageChecks
         Check(File.Exists(exe) && f.Config.CnfAmdFolder == "" && !Directory.EnumerateFileSystemEntries(target).Any(),
             "refused AMD moves keep the active installation");
 
-        var fixedRoot = f.At("local", "gimzzylarp");
+        var fixedRoot = f.At("runners", "gimzzylarp");
         var script = f.Put(Path.Combine(fixedRoot, "play.cmd"));
         await Refused(MoveBlockReason.Unsupported, () => f.MoveAsync(RunnerIds.CnfGimzzy, fixedRoot, f.At("other"), progress),
             "Gimzzy has a fixed location");

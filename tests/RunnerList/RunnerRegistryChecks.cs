@@ -30,12 +30,20 @@ internal static class RunnerRegistryChecks
                 throw new Exception($"Missing built-in definition for '{id}'.");
         }
 
-        // Include all optional custom slots. Project-Kovak is still recognized in
-        // old configurations but deliberately has no entry on either page.
-        var visible = ids.Where(id => id != RunnerIds.Kovak);
+        // Include all optional custom slots. Project-Kovak and retired Other Runners entries are
+        // still recognized in old configurations but deliberately have no entry on either page.
+        var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            RunnerIds.Kovak, RunnerIds.Sandbar, RunnerIds.FoxHound, RunnerIds.ReVictory, RunnerIds.MiniXs
+        };
+        var visible = ids.Where(id => !hidden.Contains(id));
         var launch = registry.LaunchGameCards;
         var other = registry.OtherRunnerCards(RunnerIds.CustomSlots).ToArray();
         CheckIds("runner pages", visible, launch.Concat(other).Select(card => card.RunnerId));
+        var restored = registry.OtherRunnerCards(RunnerIds.CustomSlots, showRetired: true).Select(card => card.RunnerId).ToArray();
+        if (new[] { RunnerIds.FoxHound, RunnerIds.ReVictory, RunnerIds.MiniXs }.Any(id => !restored.Contains(id))
+            || restored.Distinct(StringComparer.OrdinalIgnoreCase).Count() != restored.Length)
+            throw new Exception("Opting in must show retired dedicated runners once each.");
         CheckIds("Steam with custom slots", visible, registry.SteamCards(RunnerIds.CustomSlots).Select(card => card.RunnerId));
         CheckIds("Steam without custom slots", visible.Except(RunnerIds.CustomSlots), registry.SteamCards([]).Select(card => card.RunnerId));
 
@@ -108,8 +116,8 @@ internal static class RunnerRegistryChecks
                 if (window.InstallerFor(profile, method).PrepareSetup == null)
                     throw new Exception($"Quick Play offers '{card.RunnerId}' but New Setup cannot install it using {method}.");
         }
-        // Darner, MiniXS and Tequila handle Quick Play setup separately.
-        CheckIds("runners with their own New Setup dialog", [RunnerIds.Darner, RunnerIds.MiniXs, RunnerIds.Tequila], separate);
+        // Darner and Tequila handle Quick Play setup separately.
+        CheckIds("runners with their own New Setup dialog", [RunnerIds.Darner, RunnerIds.Tequila], separate);
     }
 
     private static void CheckShortcutArguments(RunnerRegistry registry)

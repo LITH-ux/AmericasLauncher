@@ -41,10 +41,11 @@ public partial class MainWindow
             new(BuiltInRunners.CnfAmd, ViseJoin(CnfAmdFolder, "bin", "larp.exe")),
             new(BuiltInRunners.MiniXs, string.IsNullOrWhiteSpace(MiniXsService.Exe) ? null : MiniXsService.Exe),
             new(BuiltInRunners.CnfGimzzy, ViseJoin(CnfGimzzyFolder, "bin", "larp.exe")),
-            new(BuiltInRunners.Darner, ViseJoin(_config.DarnerFolder, "darner.exe")),
-            new(BuiltInRunners.ReVictory, ViseJoin(_config.ReVIctoryFolder, "victory.exe")),
+            new(BuiltInRunners.Darner, ViseJoin(DarnerInstallFolder, "darner.exe")),
+            new(BuiltInRunners.ReVictory, ViseJoin(ReVictoryInstallFolder, "victory.exe")),
             new(BuiltInRunners.Bogdy, BogdyPackage.ExePath),
             new(BuiltInRunners.Tequila, TequilaService.EngineExe),
+            new(BuiltInRunners.WingVIn, WingVInService.ExePath),
             new(BuiltInRunners.Suspect, SuspectPackage.ExePathFor(SuspectIsNative)),
         ];
     }
@@ -90,14 +91,14 @@ public partial class MainWindow
         var hasUpdate = _viseLatestTag != null && rows.Any(r =>
             !string.Equals(ViseNorm(ViseInstalledVersion(r.Dir)), ViseNorm(_viseLatestTag), StringComparison.OrdinalIgnoreCase));
 
-        ViseRunnersText.Text = installed.Count == 0 ? "Not installed" : string.Join(", ", installed);
+        ViseRunnersText.Text = installed.Count == 0 ? "Not installed for any runner." : string.Join(", ", installed);
         ViseInstallButton.IsEnabled = !_viseBusy;
         ViseCheckButton.IsEnabled = !_viseBusy;
         ViseDeleteButton.IsEnabled = !_viseBusy && installed.Count > 0;
 
         string status;
         if (_viseBusy) status = "Working...";
-        else if (installed.Count == 0) status = _viseLatestTag == null ? "Not installed." : $"Not installed. Latest version: {_viseLatestTag}.";
+        else if (installed.Count == 0) status = _viseLatestTag == null ? "Not installed for any runner." : $"Not installed for any runner. Latest version: {_viseLatestTag}.";
         else
         {
             var v = versions.Count == 1 ? versions[0] : "different versions";
@@ -178,7 +179,10 @@ public partial class MainWindow
         win.Content = DialogLayout(body, ok, cancel);
         win.ShowDialog();
         if (!picked) return null;
-        return rows.Where(r => r.Box.IsChecked == true).Select(r => r.T).ToList();
+        var chosen = rows.Where(r => r.Box.IsChecked == true).Select(r => r.T).ToList();
+        if (chosen.Any(t => t.Runner.Id == RunnerIds.WingVIn))
+            WarnWingVInModSupport(title: "Vise Mod");
+        return chosen;
     }
 
     /// <summary>Runs Install-VISE.cmd with the given arguments, hidden, and writes its output to a log. Returns the exit code.</summary>
@@ -186,15 +190,37 @@ public partial class MainWindow
     {
         Directory.CreateDirectory(MenyooService.LogDir);
         var log = Path.Combine(MenyooService.LogDir, $"{logName}-{DateTime.Now:yyyyMMdd-HHmmss}.log");
-        var psi = new ProcessStartInfo(script)
+        var ps1 = Path.ChangeExtension(script, ".ps1");
+        ProcessStartInfo psi;
+        if (File.Exists(ps1))
         {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            WorkingDirectory = Path.GetDirectoryName(script)!
-        };
-        foreach (var a in args) psi.ArgumentList.Add(a);
+            psi = new ProcessStartInfo("powershell.exe")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                WorkingDirectory = Path.GetDirectoryName(script)!
+            };
+            psi.ArgumentList.Add("-NoProfile");
+            psi.ArgumentList.Add("-ExecutionPolicy");
+            psi.ArgumentList.Add("Bypass");
+            psi.ArgumentList.Add("-File");
+            psi.ArgumentList.Add(ps1);
+            foreach (var a in args) psi.ArgumentList.Add(a);
+        }
+        else
+        {
+            psi = new ProcessStartInfo(script)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                WorkingDirectory = Path.GetDirectoryName(script)!
+            };
+            foreach (var a in args) psi.ArgumentList.Add(a);
+        }
         using var proc = Process.Start(psi) ?? throw new InvalidOperationException("the VISE installer did not start.");
         var stdout = proc.StandardOutput.ReadToEndAsync();
         var stderr = proc.StandardError.ReadToEndAsync();

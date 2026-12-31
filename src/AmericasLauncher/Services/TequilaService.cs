@@ -26,9 +26,8 @@ public static class TequilaService
     /// <summary>Set from Settings. Empty = %LocalAppData%\tequila-n.</summary>
     public static string BaseFolder { get; set; } = "";
 
-    public static string Dir => string.IsNullOrWhiteSpace(BaseFolder)
-        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "tequila-n")
-        : BaseFolder;
+    public static string Dir => RunnerInstallPaths.ResolveDedicated(Models.RunnerIds.Tequila,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "tequila-n"), BaseFolder);
 
     public const string AssetName = "tequila-win64.zip";
     private const string GameExeName = "game_scarlett_master.exe";

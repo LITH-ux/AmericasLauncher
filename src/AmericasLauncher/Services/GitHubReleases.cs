@@ -28,7 +28,16 @@ public static class GitHubReleases
         if (api == null) return Array.Empty<Release>();
 
         var repoName = (repo ?? profile.GitUrl.TrimEnd('/')).Split('/')[^1];
-        var json = await VodkaSource.Http.GetStringAsync(api, ct);
+        string json;
+        try
+        {
+            json = await VodkaSource.Http.GetStringAsync(api, ct);
+        }
+        catch (System.Net.Http.HttpRequestException ex) when (repo == null && ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            // Gitea/Forgejo repos without a Releases tab (e.g. source-only forks on git.gtahub.st) return 404.
+            return Array.Empty<Release>();
+        }
         using var doc = JsonDocument.Parse(json);
         var list = new List<Release>();
         if (doc.RootElement.ValueKind != JsonValueKind.Array) return list;

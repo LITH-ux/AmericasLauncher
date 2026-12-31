@@ -49,7 +49,7 @@ public partial class MainWindow
         }
         else
         {
-            text = "Not installed.";
+            text = "Not installed for any runner.";
             if (_trueKeysLatestTag != null) text += $" Latest version: {_trueKeysLatestTag}.";
         }
         if (_trueKeysCheckError != null) text = _trueKeysCheckError;

@@ -5,6 +5,11 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string RoData = """
+No install folder is available for this selection. ||| Nu există un folder de instalare disponibil pentru această selecție.
+Folders found for {0} ||| Foldere găsite pentru {0}
+Searching for {0} folders on this PC… ||| Se caută foldere pentru {0} pe acest PC…
+No {0} folders were found. Enter a path above or select Browse. ||| Nu s-au găsit foldere pentru {0}. Introdu o cale mai sus sau selectează Răsfoire.
+Select a folder for {0}, or enter a path above. ||| Selectează un folder pentru {0} sau introdu o cale mai sus.
 Actions ||| Acțiuni
 Updates ||| Actualizări
 Check for all updates ||| Caută toate actualizările
@@ -1011,7 +1016,7 @@ Pipeline / shared cache for Original CNF ||| Cache comun de pipeline pentru Orig
 Pipeline / shared cache for Larpcity ||| Cache comun de pipeline pentru Larpcity
 Pipeline / shared cache for Larp-AMD ||| Cache comun de pipeline pentru Larp-AMD
 Show your Americas Launcher status on Discord while the launcher is open. ||| Afișează starea dumneavoastră Americas Launcher pe Discord cât timp launcherul este deschis.
-Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| Afișează numele versiunii active pe Discord cât timp rulează un joc. Dezactivați pentru a afișa doar GTA VI.
+Show the active build name on Discord while a game is running. Turn this off to only show Game Name. ||| Afișează numele versiunii active pe Discord cât timp rulează un joc. Dezactivați pentru a afișa doar Game Name.
 If Windows Security flags Original CNF, keep the file blocked. Check the download source and ask the runner’s maintainers to review the alert before running it. ||| Dacă Securitate Windows afișează o alertă pentru Original CNF, lasă fișierul blocat. Verifică sursa descărcării și cere echipei runnerului să analizeze alerta înainte de a-l rula.
 Mods for CNF may not work yet. This has not been tested. ||| Modurile pentru CNF pot să nu funcționeze încă. Nu a fost testat.
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\CNF-Larp\mods. Launcherul îl creează dacă lipsește. Folderul nu poate fi modificat aici.
@@ -1295,7 +1300,7 @@ Re-Save brings back the saves from before Install for:  ||| „Resalvează” re
 Re-Save failed:  ||| Resalvarea a eșuat: 
 Select Version (+ Pre-Release) ||| Selectează versiunea (toate)
 Show Runners Name: ON ||| Afișează numele runnerului: ACTIVAT
-Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| Afișează numele runnerului pe Discord cât timp rulează un joc. Dezactivați pentru a afișa doar GTA VI.
+Show the runner's name on Discord while a game is running. Turn this off to only show Game Name. ||| Afișează numele runnerului pe Discord cât timp rulează un joc. Dezactivați pentru a afișa doar Game Name.
 Some files could not be deleted:\n ||| Unele fișiere nu au putut fi șterse:\n
 Stable Last ||| Ultima stabilă
 Start  ||| Pornește 
@@ -2458,7 +2463,7 @@ Update now ||| Actualizează acum
 VIctory - Bogdy ||| VIctory - Bogdy
 Version: - ||| Versiune: -
 ViceX ||| ViceX
-ViceX is a free story mode trainer for GTA VI: 438 options in 12 languages, no telemetry. Press ||| ViceX este un trainer gratuit pentru modul poveste din GTA VI: 438 de opțiuni în 12 limbi, fără telemetrie. Apasă
+ViceX is a free story mode trainer for the game: 438 options in 12 languages, no telemetry. Press ||| ViceX este un trainer gratuit pentru modul poveste din the game: 438 de opțiuni în 12 limbi, fără telemetrie. Apasă
 in the game to open the menu. ||| în joc pentru a deschide meniul.
 Vise Mod ||| Vise Mod
 Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod este extensia de scripturi pe care rulează meniul trainer, scripturile Luau și multe mod-uri. Deschide meniul trainer în joc cu
@@ -2686,7 +2691,7 @@ Could not check or update: ||| Nu s-a putut verifica sau actualiza:
 All installed mods are up to date. ||| Toate modurile instalate sunt la zi.
 Music in the game's radio ||| Muzică în radioul jocului
 AI NPCs (VISE plugin) ||| NPC-uri cu AI (plugin VISE)
-AI NPCs for GTA VI story mode ||| NPC-uri cu AI pentru modul poveste din GTA VI
+AI NPCs for story mode ||| NPC-uri cu AI pentru modul poveste din the game
 ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET este un plugin VISE. Vise Mod trebuie instalat mai întâi.
 NPC styles in shops ||| Stiluri NPC în magazine
 NPC styles and clothes in shops ||| Stiluri și haine NPC în magazine
@@ -2704,5 +2709,35 @@ Classic (3.x) | Native ||| Clasic (3.x) | Nativ
 Suspect is not installed. Click Install first. ||| Suspect nu este instalat. Apasă mai întâi Instalare.
 Use Suspect Classic (3.x) ||| Folosește Suspect Classic (3.x)
 Use Suspect Native ||| Folosește Suspect Native
+Manage installed runners, disk usage, cache/pipeline folders, and move locations. ||| Gestionează runnerele instalate, spațiul pe disc, folderele cache/pipeline și locațiile.
+No runners are installed yet. Install a runner on the Launch Game page first. ||| Nu există încă niciun runner instalat. Instalează mai întâi unul din pagina Launch Game.
+Installed runners and the mods currently found in each one. Click a launcher mod to jump to its card. ||| Runnerele instalate și modurile găsite în fiecare. Apasă pe un mod pentru a merge la cardul lui.
+Total runner size ||| Dimensiune totală runner
+Cache / Pipeline size ||| Dimensiune cache / pipeline
+Clear Cache/Pipeline ||| Șterge cache/pipeline
+Uninstall Runner ||| Dezinstalează runner
+Calculating... ||| Se calculează...
+No mods installed for this runner yet. ||| Nu există moduri instalate pentru acest runner.
+No mods ||| Fără moduri
+1 mod ||| 1 mod
+Soon ||| În curând
+Add runner to Shared saves ||| Adaugă runner la salvări partajate
+Choose a runner to join Shared saves: ||| Alege un runner pentru salvările partajate:
+All runners with saves for this game are already using Shared saves. ||| Toate runnerele cu salvări folosesc deja salvările partajate.
+Choose a save from Backup History or Shared Saves: ||| Alege o salvare din istoric sau din salvările partajate:
+No runners are installed yet. Install a runner first. ||| Nu există încă niciun runner instalat. Instalează mai întâi unul.
+Display & Upscaling ||| Afișaj și upscaling
+Latency & World ||| Latență și lume
+Latency, Ray Tracing & World ||| Latență, Ray Tracing și lume
+Post-Processing & Features ||| Post-procesare și funcții
+Features, Post-Processing & DLC ||| Funcții, post-procesare și DLC
+Open settings.ini ||| Deschide settings.ini
+Nvidia Shader Heap ||| Nvidia Shader Heap
+DLC: Ultimate Edition ||| DLC: Ultimate Edition
+DLC: Vice City Pack ||| DLC: Vice City Pack
+Uninstall runtime ||| Dezinstalează runtime
+Download Game ||| Descarcă jocul
+Check setup ||| Verifică configurarea
+Like ||| Îmi place
 """;
 }

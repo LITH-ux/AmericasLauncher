@@ -45,7 +45,7 @@ public partial class MainWindow
         ViEmotesCheckButton.IsEnabled = !_viEmotesBusy;
         ViEmotesDeleteButton.IsEnabled = !_viEmotesBusy && installed.Count > 0;
         ViEmotesStatusText.Text = _viEmotesBusy ? "Working..."
-            : installed.Count == 0 ? "Not installed."
+            : installed.Count == 0 ? "Not installed for any runner."
             : "Installed for: " + string.Join(", ", installed.Select(r => r.T.Runner.Title))
               + (_viEmotesLatestTag != null ? $"  (Latest: {_viEmotesLatestTag})" : "");
     }

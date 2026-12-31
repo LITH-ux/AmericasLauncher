@@ -32,6 +32,7 @@ public partial class MainWindow
         RunnerIds.CnfGimzzy => CnfGimzzyModsPath,
         RunnerIds.MiniXs => Path.Combine(MiniXsService.Dir, "mods"),
         RunnerIds.Tequila => TequilaService.ModsDir,
+        RunnerIds.WingVIn => WingVInService.ModsDir,
         RunnerIds.Suspect => SuspectPackage.ModsDir,
         _ => null,
     };

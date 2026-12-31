@@ -49,7 +49,7 @@ public partial class MainWindow
         }
         else
         {
-            text = "Not installed.";
+            text = "Not installed for any runner.";
             if (_pandaLatestTag != null) text += $" Latest version: {_pandaLatestTag}.";
         }
         if (_pandaCheckError != null) text = _pandaCheckError;

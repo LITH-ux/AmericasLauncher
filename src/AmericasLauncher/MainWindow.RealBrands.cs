@@ -210,7 +210,11 @@ public partial class MainWindow
         body.AddRange(boxes);
         win.Content = DialogLayout(body, ok, cancel);
         win.ShowDialog();
-        return picked ? installed.Where((_, i) => boxes[i].IsChecked == true).Select(r => (r.T, r.Dir)).ToList() : null;
+        if (!picked) return null;
+        var chosen = installed.Where((_, i) => boxes[i].IsChecked == true).Select(r => (r.T, r.Dir)).ToList();
+        if (chosen.Any(c => c.T.Runner.Id == RunnerIds.WingVIn))
+            WarnWingVInModSupport(title: caption);
+        return chosen;
     }
 
     private async void BrandsInstall_Click(object sender, RoutedEventArgs e) => await ZbgcInstallAsync(BrandsPack, t => _brandsLatestTag = t);

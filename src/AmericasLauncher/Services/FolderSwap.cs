@@ -36,7 +36,7 @@ public static class FolderSwap
         {
             Directory.Move(target, aside);
             moved = true;
-            Directory.Move(ready, target);
+            MoveWithRetry(ready, target);
         }
         catch (Exception error)
         {
@@ -55,5 +55,26 @@ public static class FolderSwap
         if (keepAside && !hadBackup) return;
         try { RunnerService.DeleteDirectorySafe(temporary); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the new folder is in place; the old copy stays */ }
+    }
+
+    // Windows Defender, search indexers, or shell previews can briefly hold a handle on a
+    // newly extracted file right after unzipping, causing Directory.Move to fail with
+    // UnauthorizedAccessException / IOException even though the lock clears moments later.
+    private static readonly int[] MoveRetryDelaysMs = [150, 300, 600, 1000];
+
+    private static void MoveWithRetry(string source, string destination)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                Directory.Move(source, destination);
+                return;
+            }
+            catch (Exception ex) when (attempt < MoveRetryDelaysMs.Length && ex is UnauthorizedAccessException or IOException)
+            {
+                Thread.Sleep(MoveRetryDelaysMs[attempt]);
+            }
+        }
     }
 }

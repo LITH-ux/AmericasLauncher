@@ -760,6 +760,7 @@ public partial class MainWindow
                 if (!DarnerInstalled) { _quickPlayUpdateReady = true; OneClickStatusText.Text = "darner.exe is not downloaded yet. Press Update."; }
                 else
                 {
+                    await SyncDarnerTagFromLogsAsync();
                     var latest = (await GetLatestDarnerAsync()).Tag;
                     if (QuickPlayProfile != profile) return;
                     if (latest.Length == 0) OneClickStatusText.Text = "Could not read the latest release.";

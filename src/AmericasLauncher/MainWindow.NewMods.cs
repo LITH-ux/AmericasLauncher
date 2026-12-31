@@ -52,7 +52,7 @@ public partial class MainWindow
     private static readonly string[] ModFolderRunners =
     [
         RunnerIds.Darner, RunnerIds.Bogdy, RunnerIds.Vodka, RunnerIds.VodkaRdna, RunnerIds.VodkaContinued,
-        RunnerIds.CnfCommunity, RunnerIds.Lmb, RunnerIds.CnfAmd, RunnerIds.Tequila, RunnerIds.Suspect,
+        RunnerIds.CnfCommunity, RunnerIds.Lmb, RunnerIds.CnfAmd, RunnerIds.Tequila, RunnerIds.WingVIn, RunnerIds.Suspect,
     ];
 
     private static List<string> InstalledKeys(Dictionary<string, string> record) =>
@@ -117,7 +117,7 @@ public partial class MainWindow
         var installed = File.Exists(SawgrassExe);
         SawgrassInstallButton.IsEnabled = SawgrassCheckButton.IsEnabled = !_sawgrassBusy;
         SawgrassLaunchButton.IsEnabled = SawgrassDeleteButton.IsEnabled = !_sawgrassBusy && installed;
-        SawgrassRunnersText.Text = installed ? $"Installed ({SawgrassVersion() ?? "?"})." : "Not installed.";
+        SawgrassRunnersText.Text = installed ? $"Installed ({SawgrassVersion() ?? "?"})." : "Not installed for any runner.";
         SawgrassStatusText.Text = ModPanelStatus(_sawgrassBusy, _sawgrassLatestTag,
             installed ? [SawgrassVersion() ?? "?"] : []);
     }
@@ -171,7 +171,11 @@ public partial class MainWindow
         body.AddRange(boxes);
         win.Content = DialogLayout(body, ok, cancel);
         win.ShowDialog();
-        return picked ? keys.Where((_, i) => boxes[i].IsChecked == true).ToList() : null;
+        if (!picked) return null;
+        var chosen = keys.Where((_, i) => boxes[i].IsChecked == true).ToList();
+        if (chosen.Contains(RunnerIds.WingVIn))
+            WarnWingVInModSupport(title: caption);
+        return chosen;
     }
 
     /// <summary>Darner loads its mods folder only when told to.</summary>

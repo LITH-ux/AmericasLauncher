@@ -41,7 +41,7 @@ internal sealed class RunnerRegistry
             capabilities: VodkaFamilyCapabilities | ProPreset | SharedQuickSetup | FirstLaunchNotice | FirstInstallPresets,
             launchOptions: LaunchOptionFormat.Larp,
             existingInstallation: new(Executable, "vodka.exe", PreferredForUnknownBuild: true)),
-        new(RunnerIds.VodkaRdna, RunnerPage.LaunchGame, [ChannelSource],
+        new(RunnerIds.VodkaRdna, RunnerPage.OtherRunners, [ChannelSource],
             launcherOptions: new(CanCloseOnStart: true, CanCloseOnExit: true),
             capabilities: VodkaFamilyCapabilities | ShaderReplacement | SharedQuickSetup | FirstLaunchNotice | FirstInstallPresets,
             launchOptions: LaunchOptionFormat.Larp, existingInstallation: new(Executable, "vodka.exe")),
@@ -50,7 +50,7 @@ internal sealed class RunnerRegistry
             capabilities: VodkaFamilyCapabilities | ProPreset | SharedQuickSetup | FirstLaunchNotice | FirstInstallPresets,
             launchOptions: LaunchOptionFormat.Larp, existingInstallation: new(Executable, "vodka-continued.exe")),
         CnfEntry(CnfRunner.Community, RunnerPage.LaunchGame),
-        CnfEntry(CnfRunner.Amd, RunnerPage.LaunchGame),
+        CnfEntry(CnfRunner.Amd, RunnerPage.OtherRunners),
         new(RunnerIds.Bogdy, RunnerPage.LaunchGame, [BogdyPackage],
             launcherOptions: new(CanCloseOnStart: true, CanCloseOnExit: true),
             capabilities: DirectRuntime | ConsolePicker | SharedQuickSetup,
@@ -64,27 +64,14 @@ internal sealed class RunnerRegistry
         new(RunnerIds.Anachronic, RunnerPage.LaunchGame, [DedicatedRelease],
             launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false),
             existingInstallation: new(Folder, "Anachronic.exe", AllowEmptyFolder: true)),
+        new(RunnerIds.WingVIn, RunnerPage.LaunchGame, [DedicatedRelease],
+            launcherOptions: new(CanCloseOnStart: true, CanCloseOnExit: true)),
         new(RunnerIds.Darner, RunnerPage.LaunchGame, [DedicatedRelease],
             launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false),
             existingInstallation: new(Folder, "darner.exe", AllowEmptyFolder: true)),
         new(RunnerIds.Suspect, RunnerPage.LaunchGame, [DedicatedRelease],
             launcherOptions: new(CanCloseOnStart: true, CanCloseOnExit: true),
             capabilities: DirectRuntime | NvidiaProfile),
-
-        new(RunnerIds.Sandbar, RunnerPage.OtherRunners, [GitSource],
-            launcherOptions: new(CanCloseOnStart: true, CanCloseOnExit: true),
-            capabilities: SharedQuickSetup,
-            existingInstallation: new(Executable, "victory.exe")),
-        new(RunnerIds.FoxHound, RunnerPage.OtherRunners, [DedicatedRelease],
-            launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false),
-            capabilities: ExternalConsole,
-            existingInstallation: new(Folder, "Foxhound.exe", AllowEmptyFolder: true)),
-        new(RunnerIds.ReVictory, RunnerPage.OtherRunners, [DedicatedRelease],
-            launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false),
-            existingInstallation: new(Folder, "victory.exe", AllowEmptyFolder: true)),
-        new(RunnerIds.MiniXs, RunnerPage.OtherRunners, [DedicatedRelease],
-            launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false),
-            existingInstallation: new(Folder, "MiniXS.exe")),
 
         CnfEntry(CnfRunner.Original, RunnerPage.OtherRunners),
         CnfEntry(CnfRunner.Gimzzy, RunnerPage.OtherRunners)
@@ -95,12 +82,26 @@ internal sealed class RunnerRegistry
 
     static RunnerRegistry()
     {
-        // Old runners.json files may still contain Project-Kovak. Shortcuts can
-        // open its panel, but it no longer has a row in either list.
+        // Old runners.json files may still contain Project-Kovak and retired Other Runners entries.
+        // Shortcuts and storage checks still recognize them, but they no longer have a row in either list.
         DefinitionsById.Add(RunnerIds.Kovak, new(RunnerIds.Kovak, RunnerPage.LaunchGame, [ChannelSource],
             launcherOptions: new(CanCloseOnStart: true, CanCloseOnExit: true),
             capabilities: VodkaFamilyCapabilities | ShaderReplacement, launchOptions: LaunchOptionFormat.Kovak,
             existingInstallation: new(Executable)));
+        DefinitionsById.Add(RunnerIds.Sandbar, new(RunnerIds.Sandbar, RunnerPage.OtherRunners, [GitSource],
+            launcherOptions: new(CanCloseOnStart: true, CanCloseOnExit: true),
+            capabilities: SharedQuickSetup,
+            existingInstallation: new(Executable, "victory.exe")));
+        DefinitionsById.Add(RunnerIds.FoxHound, new(RunnerIds.FoxHound, RunnerPage.OtherRunners, [DedicatedRelease],
+            launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false),
+            capabilities: ExternalConsole,
+            existingInstallation: new(Folder, "Foxhound.exe", AllowEmptyFolder: true)));
+        DefinitionsById.Add(RunnerIds.ReVictory, new(RunnerIds.ReVictory, RunnerPage.OtherRunners, [DedicatedRelease],
+            launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false),
+            existingInstallation: new(Folder, "victory.exe", AllowEmptyFolder: true)));
+        DefinitionsById.Add(RunnerIds.MiniXs, new(RunnerIds.MiniXs, RunnerPage.OtherRunners, [DedicatedRelease],
+            launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false),
+            existingInstallation: new(Folder, "MiniXS.exe")));
     }
 
     public static RunnerDefinition Lmb => DefinitionsById[RunnerIds.Lmb];
@@ -184,6 +185,9 @@ internal sealed class RunnerRegistry
     public RunnerCard? DefaultLaunchGameCard => LaunchGameCardsInDisplayOrder.FirstOrDefault();
     public IEnumerable<RunnerCard> Cards => _cardsById.Values;
 
+    private static bool IsHidden(string id) =>
+        id is RunnerIds.Kovak or RunnerIds.Sandbar or RunnerIds.FoxHound or RunnerIds.ReVictory or RunnerIds.MiniXs;
+
     private IEnumerable<RunnerCard> SetupCardsInDisplayOrder()
     {
         foreach (var entry in CnfVariantsInSetupOrder)
@@ -196,8 +200,8 @@ internal sealed class RunnerRegistry
             .UnionBy(DedicatedProfiles, profile => profile.Id, StringComparer.OrdinalIgnoreCase);
         foreach (var profile in profiles)
         {
-            // Legacy CNF rows already have cards above. Kovak is only available via old shortcuts.
-            if (profile.Definition.Cnf != null || profile.Definition.Id == RunnerIds.Kovak) continue;
+            // Legacy CNF rows already have cards above. Hidden runners are only available via old shortcuts/configs.
+            if (profile.Definition.Cnf != null || IsHidden(profile.Definition.Id)) continue;
             yield return _cardsById[profile.Id];
         }
     }
@@ -254,7 +258,8 @@ internal sealed class RunnerRegistry
         LaunchGameCards = ListedCards(RunnerPage.LaunchGame).ToList().AsReadOnly();
 
         // Action registration follows the installer, independently of the card's page.
-        DedicatedProfiles = ListedDefinitions.Where(entry => entry.Offers(DedicatedRelease))
+        // Include retired entries so old shortcuts and configs keep working.
+        DedicatedProfiles = DefinitionsById.Values.Where(entry => entry.Offers(DedicatedRelease))
             .Select(entry => FindProfile(entry.Id)).OfType<RunnerProfile>().ToList().AsReadOnly();
     }
 
@@ -295,6 +300,11 @@ internal sealed class RunnerRegistry
         });
         AddDefault(new RunnerProfile
         {
+            Id = RunnerIds.WingVIn, Author = "  by wingvindev", IsNew = true, GitUrl = "https://git.gtahub.st/wingvindev/WingVIn",
+            Notes = "WingVIn is PengVIn for Windows. It follows PengVIn's own changes closely and still builds for Linux. It plays your own dump of the title; nothing of the title is in here or comes with it."
+        });
+        AddDefault(new RunnerProfile
+        {
             Id = RunnerIds.Tequila, Author = "  by recompdev", IsNew = true, GitUrl = "https://github.com/recompdev/tequila",
             Notes = "Only for Nvidia. Runs tequila.exe from %LocalAppData%\\tequila-n with the Game Folder from Settings. Install downloads tequila-win64.zip from a Tequila release."
         });
@@ -312,13 +322,22 @@ internal sealed class RunnerRegistry
     // Source profiles come first in file order. A built-in profile can also
     // appear in the catalog, so keep its first occurrence. Custom slots follow
     // in the order the player added them.
-    public IEnumerable<RunnerCard> OtherRunnerCards(IEnumerable<string> addedCustomIds)
+    public IEnumerable<RunnerCard> OtherRunnerCards(IEnumerable<string> addedCustomIds, bool showRetired = false)
     {
-        var profiles = ExecutableProfiles.Where(profile => !profile.IsCustom)
+        var profiles = ExecutableProfiles.Where(profile => !profile.IsCustom && !IsHidden(profile.Definition.Id))
             .Select(profile => _cardsById[profile.Id])
             .Where(card => card.Page == RunnerPage.OtherRunners);
         foreach (var card in profiles.Union(ListedCards(RunnerPage.OtherRunners)))
             yield return card;
+        if (showRetired)
+        {
+            // Retired dedicated downloads are still supported by their installers.
+            // Include them here only when the player explicitly opts in.
+            foreach (var profile in ConfiguredProfiles.Concat(DedicatedProfiles)
+                         .Where(p => !p.IsCustom && IsHidden(p.Definition.Id) && p.Definition.Page == RunnerPage.OtherRunners)
+                         .DistinctBy(p => p.Id, StringComparer.OrdinalIgnoreCase))
+                yield return _cardsById[profile.Id];
+        }
         foreach (var id in addedCustomIds.Distinct(StringComparer.OrdinalIgnoreCase))
             if (FindCard(id) is { IsCustom: true } card)
                 yield return card;
@@ -327,7 +346,7 @@ internal sealed class RunnerRegistry
     // Discovery recognizes a build even if the player removed its profile. Only
     // configured profiles and the standalone CNF and LMB definitions can be used.
     public static IEnumerable<(string Id, string Exe)> DetectableExecutables =>
-        ListedDefinitions.Where(entry => entry.Cnf == null && entry.ExistingInstallation.RelativeExe != null)
+        DefinitionsById.Values.Where(entry => entry.Cnf == null && entry.ExistingInstallation.RelativeExe != null)
             .Select(entry => (entry.Id, entry.ExistingInstallation.RelativeExe!));
 
     public RunnerDefinition? FindDefinition(string? id)
@@ -337,7 +356,8 @@ internal sealed class RunnerRegistry
         return FindProfile(id)?.Definition;
     }
 
-    public IEnumerable<RunnerDefinition> ImportTargets => ListedDefinitions.Where(entry =>
+    public IEnumerable<RunnerDefinition> ImportTargets => DefinitionsById.Values.Where(entry =>
+        entry.Id != RunnerIds.Kovak &&
         entry.ExistingInstallation.Kind != ExistingInstallationKind.None && FindDefinition(entry.Id) != null);
 
     public string DisplayName(string id) => FindProfile(id)?.DisplayName ?? BuiltInRunners.TitleFor(id);

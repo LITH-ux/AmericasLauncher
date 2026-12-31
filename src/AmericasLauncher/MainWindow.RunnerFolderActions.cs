@@ -27,13 +27,13 @@ public partial class MainWindow
     }
 
     private RunnerFolderActions DarnerFolderActions() => new(
-        GetFolder: () => _config.DarnerFolder,
+        GetFolder: () => DarnerInstallFolder,
         Use: UseDarnerFolder,
         Move: () => MoveRunnerExe(RunnerIds.Darner),
         ExtraActions: DarnerExtraFolderActions);
 
     private RunnerFolderActions ReVictoryFolderActions() => new(
-        GetFolder: () => _config.ReVIctoryFolder,
+        GetFolder: () => ReVictoryInstallFolder,
         Use: UseReVIctoryFolder,
         Move: () => MoveRunnerExe(RunnerIds.ReVictory));
 

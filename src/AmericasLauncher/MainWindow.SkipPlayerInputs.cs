@@ -54,6 +54,9 @@ public partial class MainWindow
         if (File.Exists(TequilaService.EngineExe))
             list.Add(new SkipInputsTarget(BuiltInRunners.Tequila, TequilaService.ModsDir));
 
+        if (WingVInService.IsInstalled)
+            list.Add(new SkipInputsTarget(BuiltInRunners.WingVIn, WingVInService.ModsDir));
+
         if (SuspectPackage.IsInstalled(SuspectIsNative))
             list.Add(new SkipInputsTarget(BuiltInRunners.Suspect, SuspectPackage.ModsDir));
         return list;
@@ -69,7 +72,7 @@ public partial class MainWindow
         string text;
         if (targets.Count == 0) text = "No supported runner is installed yet (Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy).";
         else if (installed.Count == 0)
-            text = _skipInputsLatestTag == null ? "Not installed." : $"Not installed. Latest version: {_skipInputsLatestTag}.";
+            text = _skipInputsLatestTag == null ? "Not installed for any runner." : $"Not installed for any runner. Latest version: {_skipInputsLatestTag}.";
         else if (string.IsNullOrEmpty(tag)) text = $"Installed in {where}.";
         else if (_skipInputsLatestTag == null) text = $"Installed in {where}: {tag}.";
         else if (string.Equals(tag, _skipInputsLatestTag, StringComparison.OrdinalIgnoreCase)) text = $"Installed in {where}: {tag}. Up to date.";
@@ -127,6 +130,7 @@ public partial class MainWindow
         cancel.Click += (_, _) => win.Close();
         win.Content = DialogLayout(stack, cancel);
         win.ShowDialog();
+        if (picked?.Runner.Id == RunnerIds.WingVIn) WarnWingVInModSupport(title: "Skip Player Inputs");
         return picked;
     }
 

@@ -97,13 +97,29 @@ public partial class MainWindow
     {
         if (_lmbPanel != null) return;
         var log = _runnerLogs.Get(RunnerIds.Lmb);
-        var panel = new LmbPanel(_keyArtCover, () => _config.GameFolder, ApiHttp, LmbPickVersion, log);
+        var panel = new LmbPanel(_keyArtCover, () => _config.GameFolder, () => _config.GameExe, ApiHttp, LmbPickVersion, log,
+            () => _launchStore.Get(RunnerIds.Lmb));
+        panel.ConfirmInstallLocation = () => ConfirmFirstInstallLocation(RunnerIds.Lmb);
         panel.MoveFolderRequested = MoveLmbFolder;
         panel.StateChanged += RefreshLmbCard;
         panel.RuntimeRequested += ShowLmbRuntimeDialog;
         panel.ShortcutRequested += LmbShortcut_Requested;
         _lmbPanel = panel;
         CnfLmbHost.Content = panel;
+    }
+
+    /// <summary>
+    /// Keeps LMB's game_dir in step with the Game Folder and Game Exe from Settings. LMB reads that file when it
+    /// starts, so a changed folder or exe must reach it without reinstalling; the folder that holds the exe is used
+    /// because the Game Folder may be its parent.
+    /// </summary>
+    private void SyncLmbGameDir()
+    {
+        if (!LmbService.IsInstalled) return;
+        var folder = LmbGameDir.Resolve(_config.GameFolder, _config.GameExe);
+        if (folder.Length == 0 || !Directory.Exists(folder)) return;
+        try { LmbToml.WriteGameDir(folder); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>The version list: only vX.X.X is shown for each release.</summary>
@@ -160,15 +176,30 @@ public partial class MainWindow
             Padding = new Thickness(18, 8, 18, 8), Margin = new Thickness(0, 0, 8, 8),
             ToolTip = "Sets the NVIDIA shader heap to 2048 MB. Windows asks for administrator permission."
         };
+        var dlcRemoved = LmbService.UsesNativeSetup;
         var ultimate = new System.Windows.Controls.CheckBox
         {
-            Content = "DLC: Ultimate Edition", IsChecked = LmbToml.Read(LmbToml.UltimateEdition),
-            Foreground = Themed("Text.Body"), Margin = new Thickness(0, 0, 14, 8), VerticalAlignment = VerticalAlignment.Center
+            Content = "DLC: Ultimate Edition",
+            IsChecked = !dlcRemoved && LmbToml.Read(LmbToml.UltimateEdition),
+            IsEnabled = !dlcRemoved,
+            Foreground = Themed(dlcRemoved ? "Text.Muted" : "Text.Body"),
+            Margin = new Thickness(0, 0, 14, 8),
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = dlcRemoved
+                ? "LMB v0.9.0+ removed DLC/add-on ownership support ([addons] and LARP_OWNED). Only supported on v0.8.x and earlier."
+                : "Writes [addons] ultimate_edition = true into lmb.toml."
         };
         var vice = new System.Windows.Controls.CheckBox
         {
-            Content = "DLC: Vice City", IsChecked = LmbToml.Read(LmbToml.ViceCityPack),
-            Foreground = Themed("Text.Body"), Margin = new Thickness(0, 0, 14, 8), VerticalAlignment = VerticalAlignment.Center
+            Content = "DLC: Vice City",
+            IsChecked = !dlcRemoved && LmbToml.Read(LmbToml.ViceCityPack),
+            IsEnabled = !dlcRemoved,
+            Foreground = Themed(dlcRemoved ? "Text.Muted" : "Text.Body"),
+            Margin = new Thickness(0, 0, 14, 8),
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = dlcRemoved
+                ? "LMB v0.9.0+ removed DLC/add-on ownership support ([addons] and LARP_OWNED). Only supported on v0.8.x and earlier."
+                : "Writes [addons] vice_city_pack = true into lmb.toml."
         };
 
         async System.Threading.Tasks.Task HeapAsync()
@@ -178,10 +209,15 @@ public partial class MainWindow
             status.Text = "Reading the NVIDIA shader heap...";
             try
             {
-                var current = await NvHeapService.ReadAsync(LmbService.Root, LmbService.EngineDir);
+                if (!File.Exists(LmbService.EngineExe))
+                {
+                    status.Text = $"larp.exe was not found in {LmbService.EngineDir}. Start Larp More Better once so Native Setup creates it.";
+                    return;
+                }
+                var current = await NvHeapService.ReadAsync(LmbService.Root, LmbService.EngineDir, _config.GameFolder);
                 if (current == null)
                 {
-                    status.Text = "The NVIDIA shader heap cannot be read here. It needs an NVIDIA GPU and the game files.";
+                    status.Text = $"The NVIDIA shader heap could not be read using {LmbService.EngineExe}. Check that the NVIDIA driver and game files are accessible.";
                     return;
                 }
                 if (current >= NvHeapService.TargetMb)
@@ -302,6 +338,7 @@ public partial class MainWindow
                 grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = GridLength.Auto });
                 grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = GridLength.Auto });
+                grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = GridLength.Auto });
                 var label = Txt(runtime.Label, 12.5, "Text.Body");
                 label.VerticalAlignment = VerticalAlignment.Center;
                 grid.Children.Add(label);
@@ -317,14 +354,52 @@ public partial class MainWindow
                     Padding = new Thickness(12, 4, 12, 4), IsEnabled = !busy
                 };
                 var key = runtime.Key;
-                install.Click += async (_, _) => await RunAsync(new[] { key });
+                var marker = runtime.Marker;
+                install.Click += async (_, _) =>
+                {
+                    if (key == MfgKey && !RuntimeUninstall.ConfirmMfgInstall(win)) return;
+                    await RunAsync(new[] { key });
+                };
                 System.Windows.Controls.Grid.SetColumn(install, 2);
                 grid.Children.Add(install);
+                if (installed)
+                {
+                    var remove = new System.Windows.Controls.Button
+                    {
+                        Content = "Uninstall", Style = (Style)FindResource("SecondaryButton"),
+                        Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0), IsEnabled = !busy
+                    };
+                    remove.Click += (_, _) =>
+                    {
+                        if (LocBox.Show(win, $"Uninstall {runtime.Label}?", "Uninstall runtime",
+                                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                        try
+                        {
+                            if (key == MfgKey) RuntimeUninstall.TryDeleteFile(LmbService.MfgPath);
+                            else if (key == DlssNeuralRendering.Key)
+                            {
+                                var nrDir = Path.Combine(LmbService.BinDir, "dlssnr");
+                                if (Directory.Exists(nrDir)) Directory.Delete(nrDir, recursive: true);
+                            }
+                            else RuntimeUninstall.Remove(LmbService.BinDir, key, marker);
+                            status.Text = $"Removed {runtime.Label}.";
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            status.Text = $"Could not remove {runtime.Label}: {ex.Message}";
+                        }
+                        Refresh();
+                    };
+                    System.Windows.Controls.Grid.SetColumn(remove, 3);
+                    grid.Children.Add(remove);
+                }
                 rows.Children.Add(grid);
             }
         }
 
-        downloadAll.Click += async (_, _) => await RunAsync(LmbRuntimes.Select(r => r.Key).Where(k => k != DlssNeuralRendering.Key).ToArray());
+        downloadAll.Click += async (_, _) => await RunAsync(LmbRuntimes.Select(r => r.Key)
+            .Where(k => k != DlssNeuralRendering.Key && !(RuntimeUninstall.IsRtx50 && k == MfgKey))
+            .ToArray());
         heap.Click += async (_, _) => await HeapAsync();
         ultimate.Click += (_, _) =>
         {
@@ -351,6 +426,12 @@ public partial class MainWindow
         top.Children.Add(note);
         top.Children.Add(intro);
         top.Children.Add(tools);
+        if (dlcRemoved)
+        {
+            var dlcNotice = Txt("DLC toggles are unavailable on LMB v0.9.0+: LMB itself removed [addons] and LARP_OWNED support (supported on v0.8.x and earlier only).", 12, "Text.Muted");
+            dlcNotice.Margin = new Thickness(0, 0, 0, 10);
+            top.Children.Add(dlcNotice);
+        }
         var list = new System.Windows.Controls.ScrollViewer { Content = rows, VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto };
         var body = new System.Windows.Controls.Grid();
         body.RowDefinitions.Add(new System.Windows.Controls.RowDefinition { Height = GridLength.Auto });
@@ -385,7 +466,8 @@ public partial class MainWindow
         _argGameStarted = true;
         var lmbLog = _runnerLogs.WriterFor(RunnerIds.Lmb);
         lmbLog($"Launching {LmbPanel.LabelFor(selection)}...");
-        var code = await LmbService.PlayAsync(LmbPanel.ProfileFor(selection), lmbLog, "The game has closed.");
+        var options = _launchStore.Get(RunnerIds.Lmb);
+        var code = await LmbService.PlayAsync(LmbPanel.ProfileFor(selection), lmbLog, "The game has closed.", options?.Env, options?.ExtraArgs);
         lmbLog(code == 0 ? "Launch finished." : $"Launch ended with exit code {code}.");
         CommandLineGameEnded();
     }
@@ -402,7 +484,8 @@ public partial class MainWindow
         var selection = LmbPanel.LmbSelection();
         var lmbLog = _runnerLogs.WriterFor(RunnerIds.Lmb);
         lmbLog($"Launching {LmbPanel.LabelFor(selection)}...");
-        var code = await LmbService.PlayAsync(LmbPanel.ProfileFor(selection), lmbLog, "The game has closed.");
+        var options = _launchStore.Get(RunnerIds.Lmb);
+        var code = await LmbService.PlayAsync(LmbPanel.ProfileFor(selection), lmbLog, "The game has closed.", options?.Env, options?.ExtraArgs);
         lmbLog(code == 0 ? "Launch finished." : $"Launch ended with exit code {code}.");
     }
 }

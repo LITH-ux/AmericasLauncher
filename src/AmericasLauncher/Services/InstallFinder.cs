@@ -209,7 +209,7 @@ public sealed class InstallFinder
 
     // Only what the build says about itself counts. A folder named "amd" proves nothing, and a wrong guess
     // would let Update replace someone's own build with another project's release.
-    private static string? CnfVariant(string folder)
+    internal static string? CnfVariant(string folder)
     {
         var build = ReadText(Path.Combine(folder, "BUILD.txt"));
         if (build.StartsWith("LarpCity", StringComparison.OrdinalIgnoreCase)) return RunnerIds.CnfCommunity;

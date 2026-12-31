@@ -148,7 +148,11 @@ public partial class MainWindow
         ApplyMiniXsConsoleThumb(seriesS);
     }
 
-    private void MiniXsInstall_Click(object sender, RoutedEventArgs e) => MiniXsInstallMenu.IsOpen = true;
+    private void MiniXsInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (!MiniXsService.IsInstalled && !ConfirmFirstInstallLocation(RunnerIds.MiniXs)) return;
+        MiniXsInstallMenu.IsOpen = true;
+    }
 
     private async void MiniXsInstallStable_Click(object sender, RoutedEventArgs e)
     {

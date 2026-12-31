@@ -54,8 +54,17 @@ public partial class MainWindow
         if (TequilaService.IsInstalled)
             list.Add(new JfTarget(BuiltInRunners.Tequila, TequilaService.Dir, TequilaService.ModsDir, false));
 
+        if (WingVInService.IsInstalled)
+            list.Add(new JfTarget(BuiltInRunners.WingVIn, WingVInService.Dir, WingVInService.ModsDir, false));
+
         if (SuspectPackage.IsInstalled(SuspectIsNative))
             list.Add(new JfTarget(BuiltInRunners.Suspect, SuspectPackage.DirFor(SuspectIsNative), SuspectPackage.ModsDir, false));
+
+        if (DarnerInstalled)
+        {
+            var darnerLocal = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "darner");
+            list.Add(new JfTarget(BuiltInRunners.Darner, darnerLocal, Path.Combine(darnerLocal, "mods"), false));
+        }
         return list;
     }
 
@@ -69,7 +78,7 @@ public partial class MainWindow
         if (targets.Count == 0) text = "No supported runner is installed yet (Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy).";
         else if (installed.Count == 0)
         {
-            text = "Not installed.";
+            text = "Not installed for any runner.";
             if (_jfLatestTag != null) text += $" Latest version: {_jfLatestTag}.";
         }
         else
@@ -140,6 +149,7 @@ public partial class MainWindow
         foreach (var b in buttons) stack.Children.Add(b);
         win.Content = DialogLayout(stack, cancel);
         win.ShowDialog();
+        if (picked?.Runner.Id == RunnerIds.WingVIn) WarnWingVInModSupport(title: "JF PC Native Controls");
         return picked;
     }
 
@@ -190,6 +200,8 @@ public partial class MainWindow
                 JfPcNativeControlsService.CopyDll(dll, t.ModsFolder);
                 var line = "mods\\native_input.dll copied";
                 if (t.UsesEnv) line += "; " + JfPcNativeControlsService.ApplyEnv(t.RunnerFolder);
+                if (t.Runner.Id == RunnerIds.Darner)
+                    line += "; " + ApplyDarnerJfMenuKey(t.ModsFolder);
                 lines.Add($"{t.Runner.Title}: {line}");
                 _runnerLogs.Get(t.Runner.Id).Write("JF PC Native Controls: " + line);
             }
@@ -210,6 +222,27 @@ public partial class MainWindow
             _jfBusy = false;
             RefreshJfPanel();
         }
+    }
+
+    private static string ApplyDarnerJfMenuKey(string modsFolder)
+    {
+        var iniDir = Path.Combine(modsFolder, "native-input");
+        var iniPath = Path.Combine(iniDir, "native-input.ini");
+        Directory.CreateDirectory(iniDir);
+        var lines = File.Exists(iniPath) ? File.ReadAllLines(iniPath).ToList() : [];
+        var found = false;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (lines[i].TrimStart().StartsWith("MenuKey", StringComparison.OrdinalIgnoreCase))
+            {
+                lines[i] = "MenuKey = F5";
+                found = true;
+                break;
+            }
+        }
+        if (!found) lines.Add("MenuKey = F5");
+        File.WriteAllLines(iniPath, lines);
+        return "set MenuKey = F5 in mods\\native-input\\native-input.ini (avoids Darner F2 FPS overlay)";
     }
 
     private void JfPcKeybinds_Click(object sender, RoutedEventArgs e)

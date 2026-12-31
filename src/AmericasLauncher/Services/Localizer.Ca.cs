@@ -5,6 +5,11 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string CaData = """
+No install folder is available for this selection. ||| No hi ha cap carpeta d'instal·lació disponible per a aquesta selecció.
+Folders found for {0} ||| Carpetes trobades per a {0}
+Searching for {0} folders on this PC… ||| S'estan cercant carpetes de {0} en aquest ordinador…
+No {0} folders were found. Enter a path above or select Browse. ||| No s'ha trobat cap carpeta de {0}. Introdueix un camí a sobre o selecciona Navega.
+Select a folder for {0}, or enter a path above. ||| Selecciona una carpeta de {0} o introdueix un camí a sobre.
 Actions ||| Accions
 Updates ||| Actualitzacions
 Check for all updates ||| Cerca totes les actualitzacions
@@ -1038,7 +1043,7 @@ Pipeline / shared cache for Original CNF ||| Pipeline / memòria cau compartida 
 Pipeline / shared cache for Larpcity ||| Pipeline / memòria cau compartida de Larpcity
 Pipeline / shared cache for Larp-AMD ||| Pipeline / memòria cau compartida de Larp-AMD
 Show your Americas Launcher status on Discord while the launcher is open. ||| Mostra l'estat de Americas Launcher en Discord mentre el llançador està obert.
-Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| Mostra el nom de la compilació activa en Discord mentre un joc està en execució. Desactiva-ho per a mostrar només GTA VI.
+Show the active build name on Discord while a game is running. Turn this off to only show Game Name. ||| Mostra el nom de la compilació activa en Discord mentre un joc està en execució. Desactiva-ho per a mostrar només Game Name.
 If Windows Security flags Original CNF, keep the file blocked. Check the download source and ask the runner’s maintainers to review the alert before running it. ||| Si la Seguretat del Windows alerta sobre Original CNF, mantén el fitxer bloquejat. Comprova l’origen de la baixada i demana als responsables del runner que revisin l’avís abans d’executar-lo.
 Mods for CNF may not work yet. This has not been tested. ||| Els mods de CNF pot ser que encara no funcionin. No s'ha provat.
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\CNF-Larp\mods. El llançador la crea si mancada. La carpeta no es pot canviar aquí.
@@ -1349,7 +1354,7 @@ Re-Save brings back the saves from before Install for:  ||| Re-Save recupera les
 Re-Save failed:  ||| Ha fallat Re-Save: 
 Select Version (+ Pre-Release) ||| Selecciona Build(All)
 Show Runners Name: ON ||| Mostra el nom dels runners: ACTIVAT
-Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| Mostra el nom del runner a Discord mentre hi ha un joc en marxa. Desactiva-ho per mostrar només GTA VI.
+Show the runner's name on Discord while a game is running. Turn this off to only show Game Name. ||| Mostra el nom del runner a Discord mentre hi ha un joc en marxa. Desactiva-ho per mostrar només Game Name.
 Some files could not be deleted:\n ||| No s'han pogut eliminar alguns fitxers:\n
 Stable Last ||| Última estable
 Start  ||| Inicia 
@@ -2459,7 +2464,7 @@ Update now ||| Actualitzar ara
 VIctory - Bogdy ||| VIctory - Bogdy
 Version: - ||| Versió: -
 ViceX ||| ViceX
-ViceX is a free story mode trainer for GTA VI: 438 options in 12 languages, no telemetry. Press ||| ViceX és un entrenador gratuït del mode història de GTA VI: 438 opcions en 12 idiomes, sense telemetria. Prem
+ViceX is a free story mode trainer for the game: 438 options in 12 languages, no telemetry. Press ||| ViceX és un entrenador gratuït del mode història de the game: 438 opcions en 12 idiomes, sense telemetria. Prem
 in the game to open the menu. ||| dins del joc per obrir el menú.
 Vise Mod ||| Vise Mod
 Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod és l'extensió de scripts en què funcionen el menú trainer, els scripts Luau i molts mods. Obre el menú trainer al joc amb
@@ -2687,7 +2692,7 @@ Could not check or update: ||| No s'ha pogut comprovar o actualitzar:
 All installed mods are up to date. ||| Tots els mods instal·lats estan al dia.
 Music in the game's radio ||| Música a la ràdio del joc
 AI NPCs (VISE plugin) ||| NPC amb IA (connector VISE)
-AI NPCs for GTA VI story mode ||| NPC amb IA per al mode història de GTA VI
+AI NPCs for story mode ||| NPC amb IA per al mode història de the game
 ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET és un connector VISE. Primer s'ha d'instal·lar Vise Mod.
 NPC styles in shops ||| Estils d'NPC a les botigues
 NPC styles and clothes in shops ||| Estils i roba d'NPC a les botigues
@@ -2705,5 +2710,35 @@ Classic (3.x) | Native ||| Clàssic (3.x) | Natiu
 Suspect is not installed. Click Install first. ||| Suspect no està instal·lat. Fes clic a Instal·lar primer.
 Use Suspect Classic (3.x) ||| Usa Suspect Classic (3.x)
 Use Suspect Native ||| Usa Suspect Native
+Manage installed runners, disk usage, cache/pipeline folders, and move locations. ||| Gestiona els runners instal·lats, l'ús de disc, les carpetes de memòria cau/pipeline i ubicacions.
+No runners are installed yet. Install a runner on the Launch Game page first. ||| Encara no hi ha cap runner instal·lat. Instal·la'n primer un a Launch Game.
+Installed runners and the mods currently found in each one. Click a launcher mod to jump to its card. ||| Runners instal·lats i mods trobats en cadascun. Fes clic a un mod per anar a la seva targeta.
+Total runner size ||| Mida total del runner
+Cache / Pipeline size ||| Mida de memòria cau / pipeline
+Clear Cache/Pipeline ||| Neteja memòria cau/pipeline
+Uninstall Runner ||| Desinstal·la runner
+Calculating... ||| Calculant...
+No mods installed for this runner yet. ||| Encara no hi ha mods instal·lats per a aquest runner.
+No mods ||| Sense mods
+1 mod ||| 1 mod
+Soon ||| Aviat
+Add runner to Shared saves ||| Afegeix runner a partides compartides
+Choose a runner to join Shared saves: ||| Tria un runner per a les partides compartides:
+All runners with saves for this game are already using Shared saves. ||| Tots els runners amb partides ja utilitzen partides compartides.
+Choose a save from Backup History or Shared Saves: ||| Tria una partida de l'historial o de partides compartides:
+No runners are installed yet. Install a runner first. ||| Encara no hi ha cap runner instal·lat. Instal·la'n un primer.
+Display & Upscaling ||| Pantalla i escalat
+Latency & World ||| Latència i món
+Latency, Ray Tracing & World ||| Latència, Ray Tracing i món
+Post-Processing & Features ||| Postprocessat i funcions
+Features, Post-Processing & DLC ||| Funcions, postprocessat i DLC
+Open settings.ini ||| Obre settings.ini
+Nvidia Shader Heap ||| Nvidia Shader Heap
+DLC: Ultimate Edition ||| DLC: Ultimate Edition
+DLC: Vice City Pack ||| DLC: Vice City Pack
+Uninstall runtime ||| Desinstal·la runtime
+Download Game ||| Baixa el joc
+Check setup ||| Comprova la configuració
+Like ||| M'agrada
 """;
 }

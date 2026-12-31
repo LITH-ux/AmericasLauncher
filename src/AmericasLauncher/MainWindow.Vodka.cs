@@ -962,6 +962,7 @@ public partial class MainWindow
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                 grid.Children.Add(new TextBlock
                 {
@@ -985,9 +986,43 @@ public partial class MainWindow
                     IsEnabled = !busy && hasSource
                 };
                 var key = runtime.Key;
-                install.Click += async (_, _) => await RunAsync(new[] { key });
+                var marker = runtime.Marker;
+                install.Click += async (_, _) =>
+                {
+                    if (key == RuntimeUninstall.MfgKey && !RuntimeUninstall.ConfirmMfgInstall(win)) return;
+                    await RunAsync(new[] { key });
+                };
                 Grid.SetColumn(install, 2);
                 grid.Children.Add(install);
+
+                if (installed && dir != null)
+                {
+                    var remove = new Button
+                    {
+                        Content = "Uninstall",
+                        Style = (Style)FindResource("SecondaryButton"),
+                        Padding = new Thickness(10, 4, 10, 4),
+                        Margin = new Thickness(6, 0, 0, 0),
+                        IsEnabled = !busy
+                    };
+                    remove.Click += (_, _) =>
+                    {
+                        if (LocBox.Show(win, $"Uninstall {runtime.Label}?", "Uninstall runtime",
+                                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                        try
+                        {
+                            RuntimeUninstall.Remove(dir, key, marker);
+                            status.Text = $"Removed {runtime.Label}.";
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                        {
+                            status.Text = $"Could not remove {runtime.Label}: {ex.Message}";
+                        }
+                        Refresh();
+                    };
+                    Grid.SetColumn(remove, 3);
+                    grid.Children.Add(remove);
+                }
 
                 rows.Children.Add(grid);
             }
@@ -1020,7 +1055,10 @@ public partial class MainWindow
         };
         win.Closing += (_, e) => { if (applyingProfile) e.Cancel = true; };
         // Neural Rendering is left out of "download all": it is experimental, off by default and a 745 MB archive.
-        downloadAll.Click += async (_, _) => await RunAsync(VodkaRuntimes.Select(r => r.Key).Where(k => k != DlssNeuralRendering.Key).ToArray());
+        // RTX 50 series GPUs support MFG natively, so MFG Unlocker is skipped automatically on those cards.
+        downloadAll.Click += async (_, _) => await RunAsync(VodkaRuntimes.Select(r => r.Key)
+            .Where(k => k != DlssNeuralRendering.Key && !(RuntimeUninstall.IsRtx50 && k == RuntimeUninstall.MfgKey))
+            .ToArray());
 
         Refresh();
         win.Content = DialogLayout(new UIElement[]

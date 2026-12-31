@@ -38,6 +38,7 @@ public partial class MainWindow
         VarIableRunnersText.Text = installed.Count == 0
             ? "Not installed for any runner."
             : "Installed for: " + string.Join(", ", installed);
+        if (VarIableDeleteButton != null) VarIableDeleteButton.IsEnabled = installed.Count > 0;
         SyncVodkaWeatherFix();
     }
 

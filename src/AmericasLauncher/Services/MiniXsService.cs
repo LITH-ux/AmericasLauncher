@@ -39,9 +39,9 @@ public static class MiniXsService
     /// <summary>A MiniXS folder the player already had; it wins over BaseFolder.</summary>
     public static string LinkedDir { get; set; } = "";
 
-    public static string Dir => LinkedDir != "" ? LinkedDir : Path.Combine(
-        string.IsNullOrWhiteSpace(BaseFolder) ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) : BaseFolder,
-        "minixs");
+    public static string Dir => LinkedDir != "" ? LinkedDir : RunnerInstallPaths.ResolveDedicated(Models.RunnerIds.MiniXs,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "minixs"),
+        string.IsNullOrWhiteSpace(BaseFolder) ? null : Path.Combine(BaseFolder, "minixs"));
     public static string Exe => Path.Combine(Dir, "MiniXS.exe");
     private static string StatePath => Path.Combine(Dir, "minixs.json");
 

@@ -54,7 +54,7 @@ public partial class MainWindow
         if (!DarnerInstalled || _runnerRegistry.FindProfile(RunnerIds.Vodka) is not { } vodka) return false;
         try
         {
-            return await DownloadVodkaRuntimesAsync(vodka, ["SDL3"], _ => { }, _config.DarnerFolder, RunnerIds.Darner);
+            return await DownloadVodkaRuntimesAsync(vodka, ["SDL3"], _ => { }, DarnerInstallFolder, RunnerIds.Darner);
         }
         catch (Exception ex)
         {
@@ -76,7 +76,7 @@ public partial class MainWindow
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/k \"\"{DarnerExe}\" {command}\"")
             {
                 UseShellExecute = true,
-                WorkingDirectory = _config.DarnerFolder
+                WorkingDirectory = DarnerInstallFolder
             });
         }
         catch (Exception ex)

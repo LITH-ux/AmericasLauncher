@@ -12,10 +12,18 @@ public partial class MainWindow
 {
     private void UpdateCustomDirBoxes()
     {
+        if (ShowRetiredRunnersBox != null) ShowRetiredRunnersBox.IsChecked = _config.ShowRetiredRunners;
         if (CustomRunnersDirBox != null)
             CustomRunnersDirBox.Text = string.IsNullOrWhiteSpace(_config.CustomRunnersDir) ? Paths.Root : _config.CustomRunnersDir;
         if (CustomCacheDirBox != null)
             CustomCacheDirBox.Text = string.IsNullOrWhiteSpace(_config.CustomCacheDir) ? RunnerService.PipelineCacheDir : _config.CustomCacheDir;
+    }
+
+    private void ShowRetiredRunners_Click(object sender, RoutedEventArgs e)
+    {
+        _config.ShowRetiredRunners = ShowRetiredRunnersBox.IsChecked == true;
+        _configService.Save(_config);
+        RebuildOtherRunnersList();
     }
 
     private static string GetFolderDialogInitialDirectory(string? candidate)
@@ -42,6 +50,7 @@ public partial class MainWindow
 
     private void BrowseCustomRunnersDir_Click(object sender, RoutedEventArgs e)
     {
+        if (!CanChangeInstall()) return;
         var dlg = new OpenFolderDialog
         {
             Title = Localizer.T("Select Custom Runners Directory"),
@@ -49,23 +58,49 @@ public partial class MainWindow
         };
         if (dlg.ShowDialog() == true)
         {
-            _storage.SetRunnersRoot(dlg.FolderName);
-            _configService.Save(_config);
-            UpdateCustomDirBoxes();
-            RefreshStorage_Click(this, new RoutedEventArgs());
-            _ = CheckAllRunnersHealthAsync();
-            _ = RefreshVersionAsync();
+            ChangeRunnersRoot(dlg.FolderName);
         }
     }
 
     private void ResetCustomRunnersDir_Click(object sender, RoutedEventArgs e)
     {
-        _storage.SetRunnersRoot("");
-        _configService.Save(_config);
+        if (CanChangeInstall()) ChangeRunnersRoot("");
+    }
+
+    private void ChangeRunnersRoot(string root)
+    {
+        var oldRoot = _config.CustomRunnersDir;
+        var oldFolders = _config.RunnerInstallFolders;
+        if (string.Equals(root, oldRoot, StringComparison.OrdinalIgnoreCase)) return;
+        var existing = _runnerRegistry.Cards.SelectMany(card => RunnerLocationCatalog.For(card, StoragePaths, _config.GameFolder))
+            .Where(t => t.SingleFile == null && !RunnerInstallPaths.TryGet(t.Key, out _) && RunnerDirectoryDiscovery.Matches(t.Folder, t))
+            .DistinctBy(t => t.Key, StringComparer.OrdinalIgnoreCase).ToArray();
+        try
+        {
+            _storage.SetRunnersRoot(root);
+            var updated = _runnerRegistry.Cards.SelectMany(card => RunnerLocationCatalog.For(card, StoragePaths, _config.GameFolder))
+                .DistinctBy(t => t.Key, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(t => t.Key, StringComparer.OrdinalIgnoreCase);
+            foreach (var old in existing)
+                if (updated.TryGetValue(old.Key, out var next) && !old.Folder.Equals(next.Folder, StringComparison.OrdinalIgnoreCase))
+                    _storage.SetInstallFolder(old.Key, old.Folder);
+            _configService.SaveOrThrow(_config);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            _storage.SetRunnersRoot(oldRoot);
+            _config.RunnerInstallFolders = oldFolders;
+            RunnerInstallPaths.Configure(oldFolders);
+            LocBox.Show(ex.Message, "Runners directory", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
         UpdateCustomDirBoxes();
         RefreshStorage_Click(this, new RoutedEventArgs());
         _ = CheckAllRunnersHealthAsync();
         _ = RefreshVersionAsync();
+        if (existing.Length > 0 && LocBox.Show("Existing installations remain at their current locations. Open Runner locations to manage or move them?",
+                "Runners directory", MessageBoxButton.YesNo, MessageBoxImage.Information) == MessageBoxResult.Yes)
+            ShowRunnerLocations();
     }
 
     private void BrowseCustomCacheDir_Click(object sender, RoutedEventArgs e)

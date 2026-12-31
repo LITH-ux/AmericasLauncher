@@ -21,6 +21,12 @@ public partial class MainWindow
         MoveOwnRunnerFolder(BuiltInRunners.Lmb.Title, "larp-more-better", LmbService.Root, UseLmbFolder);
     }
 
+    private void MoveTequilaFolder()
+    {
+        if (!CanChangeVodkaFolder() || _launchCts != null || _tqRunning || _tqBusy) return;
+        MoveOwnRunnerFolder(BuiltInRunners.Tequila.Title, "tequila-n", TequilaService.Dir, UseTequilaFolder);
+    }
+
     /// <summary>Moves a runner's whole folder into a new location, then lets <paramref name="use"/> point the launcher at it.</summary>
     private async void MoveOwnRunnerFolder(string title, string leaf, string source, Action<string, string> use)
     {
@@ -77,6 +83,8 @@ public partial class MainWindow
         {
             _vodkaMoving = false;
             RefreshVodkaFolders();
+            RefreshLocationBars();
+            RefreshRunnersPage();
         }
 
         LocBox.Show("The " + title + " folder was moved to: " + target + (leftover == null ? "" : "\n\n" + leftover),
@@ -119,6 +127,47 @@ public partial class MainWindow
         }
         RelocateLaunchOptions(RunnerIds.Lmb, source, target, @"%LOCALAPPDATA%\larp-more-better");
         _lmbPanel?.Refresh();
+    }
+
+    private void UseTequilaFolder(string source, string target)
+    {
+        var defaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "tequila-n");
+        var standard = target.Equals(defaultDir, StringComparison.OrdinalIgnoreCase);
+
+        // Rewrite any old absolute path stored inside Tequila's own config/INI files.
+        foreach (var rel in new[] { "tequila.json", "bindings.ini", Path.Combine("data", "7952987A", "settings.ini") })
+        {
+            var cfgFile = Path.Combine(target, rel);
+            if (!File.Exists(cfgFile)) continue;
+            try
+            {
+                var text = File.ReadAllText(cfgFile);
+                var moved = FolderRelocation.RewriteAll(text, source, target);
+                if (moved != text) File.WriteAllText(cfgFile, moved);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+
+        // Persist the new Tequila root (rolls back cleanly if saving config fails).
+        var hadPrev = _config.RunnerInstallFolders.TryGetValue(RunnerIds.Tequila, out var previous);
+        if (standard) _config.RunnerInstallFolders.Remove(RunnerIds.Tequila);
+        else _config.RunnerInstallFolders[RunnerIds.Tequila] = target;
+        try
+        {
+            _configService.SaveOrThrow(_config);
+            RunnerInstallPaths.Configure(_config.RunnerInstallFolders);
+        }
+        catch
+        {
+            if (hadPrev && previous != null) _config.RunnerInstallFolders[RunnerIds.Tequila] = previous;
+            else _config.RunnerInstallFolders.Remove(RunnerIds.Tequila);
+            RunnerInstallPaths.Configure(_config.RunnerInstallFolders);
+            throw;
+        }
+
+        // Rewrite all DLSS/FSR/XeSS/Streamline/Data/Cache/Mods/Bindings/MFG paths in launch options.
+        RelocateLaunchOptions(RunnerIds.Tequila, source, target, @"%LOCALAPPDATA%\tequila-n");
+        TequilaLog($"Moved Tequila folder from {source} to {target}. Updated data, cache, mods, and runtime paths.");
     }
 
     private void RelocateLaunchOptions(string runnerId, string source, string target, string? variableForm)

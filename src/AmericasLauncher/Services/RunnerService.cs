@@ -74,14 +74,16 @@ public sealed class RunnerService
     /// <summary>Where Vodka Continued's folder was moved to (Manage > Move Runner folder). Empty: the default folder.</summary>
     public static string VodkaContinuedDir { get; set; } = "";
 
-    public static string DefaultVodkaContinuedRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "vodka-continued");
+    public static string DefaultVodkaContinuedRoot => RunnerInstallPaths.DefaultDedicated(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "vodka-continued"));
 
-    public static string VodkaContinuedRoot => string.IsNullOrWhiteSpace(VodkaContinuedDir) ? DefaultVodkaContinuedRoot : VodkaContinuedDir;
+    public static string VodkaContinuedRoot => RunnerInstallPaths.Resolve(RunnerIds.VodkaContinued,
+        DefaultVodkaContinuedRoot, VodkaContinuedDir);
 
     /// <summary>Vodka Continued lives in one folder (<see cref="VodkaContinuedRoot"/>): its build, data, cache and runtime files.</summary>
-    public static string SourceDir(RunnerProfile p) => p.Id == RunnerIds.VodkaContinued
+    public static string SourceDir(RunnerProfile p) => p.Definition.Id == RunnerIds.VodkaContinued
         ? VodkaContinuedRoot
-        : Path.Combine(EffectiveRunnersRoot, "sources", p.Id);
+        : RunnerInstallPaths.Resolve(RunnerInstallPaths.SourceKey(p.Id),
+            RunnerInstallPaths.ProfileDefault(p, release: false));
 
     /// <summary>
     /// Copies the player already had: runner id to its exe. They are only run. Building, updating and deleting stay
@@ -156,7 +158,14 @@ public sealed class RunnerService
             }
         }
         catch { /* unreadable marker: use the exe from the runner profile */ }
-        return Path.Combine(SourceDir(p), rel);
+        var root = SourceDir(p);
+        var expected = Path.Combine(root, rel);
+        if (!File.Exists(expected) && RunnerInstallPaths.TryGet(RunnerInstallPaths.SourceKey(p.Id), out _))
+        {
+            var atRoot = Path.Combine(root, Path.GetFileName(rel));
+            if (File.Exists(atRoot)) return atRoot;
+        }
+        return expected;
     }
 
     private static string ExeMarkerPath(RunnerProfile p) => Path.Combine(SourceDir(p), ".al-exe.txt");
@@ -238,16 +247,16 @@ public sealed class RunnerService
     {
         RunnerIds.Vodka => VodkaReleaseDir,
         RunnerIds.VodkaContinued => VodkaContinuedRoot,
-        _ => Path.Combine(EffectiveRunnersRoot, "releases", profile.Id),
+        _ => RunnerInstallPaths.Resolve(RunnerInstallPaths.ReleaseKey(profile.Id),
+            RunnerInstallPaths.ProfileDefault(profile, release: true)),
     };
 
     /// <summary>Where Vodka's runner folder was moved to (Move runner folder). Empty: the default folder below.</summary>
     public static string VodkaInstallDir { get; set; } = "";
 
     /// <summary>Vodka's release folder: the release zip is unpacked here, and vodka.exe is started from here.</summary>
-    public static string VodkaReleaseDir => string.IsNullOrWhiteSpace(VodkaInstallDir)
-        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "vodka")
-        : VodkaInstallDir;
+    public static string VodkaReleaseDir => RunnerInstallPaths.ResolveDedicated(RunnerIds.Vodka,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "vodka"), VodkaInstallDir);
 
     private const string ReleaseStateFile = ".al-release.txt";
 
@@ -309,8 +318,16 @@ public sealed class RunnerService
     internal static ReleaseState? GetActiveRelease(RunnerProfile profile)
     {
         if (!profile.Definition.Offers(InstallationKind.GitHubRelease) || LinkedExe(profile) != null) return null;
-        if (ReadRelease(profile) is not { Active: true } release) return null;
-        return File.Exists(Path.Combine(ReleaseDir(profile), release.Exe)) ? release : null;
+        if (ReadRelease(profile) is { Active: true } release)
+            return File.Exists(Path.Combine(ReleaseDir(profile), release.Exe)) ? release : null;
+        // An explicitly selected release may have been unpacked outside the launcher.
+        // Do not invent a version or write a marker into the player's files.
+        var key = profile.Definition.Id is RunnerIds.Vodka or RunnerIds.VodkaContinued
+            ? profile.Definition.Id : RunnerInstallPaths.ReleaseKey(profile.Id);
+        if (!RunnerInstallPaths.TryGet(key, out _) || File.Exists(Path.Combine(ReleaseDir(profile), ReleaseStateFile))) return null;
+        var exe = Path.GetFileName(profile.Exe);
+        return exe.Length > 0 && File.Exists(Path.Combine(ReleaseDir(profile), exe))
+            ? new ReleaseState("", exe, "", false, true, profile.GitUrl) : null;
     }
 
     /// <summary>
@@ -357,11 +374,21 @@ public sealed class RunnerService
         // The entire release directory can be swapped. Download beside it on the same drive.
         var parent = Path.GetDirectoryName(releaseDir)!;
         Directory.CreateDirectory(parent);
-        var downloadPath = isVodka
+        var locationKey = profile.Definition.Id is RunnerIds.Vodka or RunnerIds.VodkaContinued
+            ? profile.Definition.Id : RunnerInstallPaths.ReleaseKey(profile.Id);
+        var explicitLocation = RunnerInstallPaths.TryGet(locationKey, out _);
+        var downloadPath = isVodka || explicitLocation
             ? releaseDir + ".download." + Guid.NewGuid().ToString("N")
             : Path.Combine(parent, $"{profile.Id}-download{(isZip ? ".zip" : ".exe")}");
         var sizeLabel = asset.Size > 0 ? " (" + FormatBytes(asset.Size) + ")" : "";
-        var previousRelease = ReadRelease(profile);
+        var previousRelease = ReadRelease(profile) ?? GetActiveRelease(profile);
+
+        if (explicitLocation && previousRelease == null && Directory.Exists(releaseDir)
+            && Directory.EnumerateFileSystemEntries(releaseDir).Any())
+        {
+            log("[!!] The selected release folder contains unrecognized files. Choose an empty folder or a matching release.");
+            return false;
+        }
         log($"=== Downloading release {release.Tag}: {asset.Name}{sizeLabel} ===");
         try
         {
@@ -376,6 +403,12 @@ public sealed class RunnerService
             }, ct);
             await DownloadCheck.EnsureFileAsync(http, asset.Url, downloadPath, ct);
             if (profile.GitUrl != repository || RefuseLinked(profile, log)) return false;
+            if (explicitLocation)
+            {
+                RunnerPackage.RequireRealFolder(releaseDir);
+                if (new FileInfo(Path.Combine(releaseDir, ReleaseStateFile)).LinkTarget != null)
+                    throw new IOException("Cannot replace linked release metadata.");
+            }
 
             var exeName = asset.Name;
             if (isVodka)
@@ -387,6 +420,23 @@ public sealed class RunnerService
                         ?? throw new InvalidOperationException("The release ZIP has no Vodka executable.");
                     WriteRelease(stage, new ReleaseState(release.Tag, exeName, asset.Name, release.Prerelease, Active: true, repository));
                     return ReleaseStateFile;
+                }), ct);
+            }
+            else if (isZip && explicitLocation)
+            {
+                log("Unpacking into the selected folder...");
+                static bool KeepPlayerFile(string name)
+                {
+                    var parts = name.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    var top = parts[0];
+                    return new[] { "data", "mods", "cache", "saves", "logs" }.Contains(top, StringComparer.OrdinalIgnoreCase)
+                        || name.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)
+                        || name.EndsWith(".toml", StringComparison.OrdinalIgnoreCase);
+                }
+                await Task.Run(() => RunnerPackage.Install(downloadPath, releaseDir, null, KeepPlayerFile, stage =>
+                {
+                    exeName = FindReleaseExe(profile, stage)
+                        ?? throw new InvalidOperationException("The release ZIP has no executable.");
                 }), ct);
             }
             else if (isZip)
@@ -402,9 +452,18 @@ public sealed class RunnerService
                     dir => !(Directory.GetFileSystemEntries(dir) is [var only] && Directory.Exists(only)),
                     "The zip is empty.",
                     // Vodka Continued keeps its data, cache and mods even on a first install into a folder that already has them.
-                    keepFromOld: previousRelease == null && profile.Definition.Id != RunnerIds.VodkaContinued ? null : KeepFile), ct);
+                    keepFromOld: previousRelease == null && !explicitLocation && profile.Definition.Id != RunnerIds.VodkaContinued ? null : KeepFile), ct);
                 exeName = FindReleaseExe(profile, releaseDir)
                       ?? throw new InvalidOperationException("the release zip has no .exe in it.");
+            }
+            else if (explicitLocation)
+            {
+                RunnerPackage.RequireRealFolder(releaseDir);
+                if (Path.GetFileName(asset.Name) != asset.Name) throw new InvalidDataException("Invalid release filename.");
+                Directory.CreateDirectory(releaseDir);
+                var targetPath = Path.Combine(releaseDir, asset.Name);
+                if (new FileInfo(targetPath).LinkTarget != null) throw new IOException("Cannot replace a linked executable.");
+                File.Move(downloadPath, targetPath, overwrite: true);
             }
             else
             {
@@ -435,6 +494,8 @@ public sealed class RunnerService
         catch (Exception ex)
         {
             log("[!!] Release install failed: " + ex.Message);
+            if (ex is UnauthorizedAccessException)
+                log("     Another program (often Windows Defender / antivirus, Explorer, or a running process) may be holding or blocking the folder, or the parent folder lacks write permissions. Close anything using it, wait a moment, and try again — or run the launcher as Administrator if that folder requires elevated access.");
             LastInstallSslFailed = IsSslFailure(ex);
             return false;
         }
@@ -898,7 +959,7 @@ public sealed class RunnerService
     {
         if (!p.IsCustom || LinkedExe(p) != null) return null;
         var url = p.GitUrl;
-        if (string.IsNullOrWhiteSpace(url)) return "Set this Custom Runner's GitHub URL in Settings first.";
+        if (string.IsNullOrWhiteSpace(url)) return "Set this Custom Runner's Git URL (GitHub, git.gtahub.st, or Radicle) in Settings first.";
         var dir = SourceDir(p);
         if (!HasSource(p))
         {
@@ -1429,7 +1490,7 @@ public sealed class RunnerService
     /// <summary>After a build from source, Launch Game starts the build instead of an installed release (which stays).</summary>
     private static void UseSourceBuild(RunnerProfile p, Action<string> log)
     {
-        if (ReadRelease(p) is not { Active: true } r) return;
+        if (GetActiveRelease(p) is not { } r) return;
         try
         {
             WriteRelease(p, r with { Active = false });

@@ -39,9 +39,10 @@ public partial class MainWindow
         new(BuiltInRunners.CnfOriginal, () => CnfOriginalFolder is { Length: > 0 } f ? Path.Combine(f, "bin") : null, "larp.exe"),
         new(BuiltInRunners.CnfGimzzy, () => CnfGimzzyFolder is { Length: > 0 } f ? Path.Combine(f, "bin") : null, "larp.exe"),
         new(BuiltInRunners.MiniXs, () => MiniXsService.Dir, "MiniXS.exe"),
-        new(BuiltInRunners.Darner, () => _config.DarnerFolder, "darner.exe"),
-        new(BuiltInRunners.ReVictory, () => _config.ReVIctoryFolder, "victory.exe"),
+        new(BuiltInRunners.Darner, () => DarnerInstallFolder, "darner.exe"),
+        new(BuiltInRunners.ReVictory, () => ReVictoryInstallFolder, "victory.exe"),
         new(BuiltInRunners.Tequila, () => TequilaService.Dir, "tequila.exe"),
+        new(BuiltInRunners.WingVIn, () => WingVInService.Dir, "WingVIn.exe"),
         new(BuiltInRunners.Suspect, () => SuspectPackage.NativeDir, Path.GetFileName(SuspectPackage.ExePathFor(true) ?? "Suspect-Native.exe")),
     ];
 
@@ -93,6 +94,8 @@ public partial class MainWindow
         body.AddRange(radios);
         win.Content = DialogLayout(body, ok, cancel);
         win.ShowDialog();
+        if (chosen is { } picked && picked.Item1.Runner.Id == RunnerIds.WingVIn)
+            WarnWingVInModSupport(title: title);
         return chosen;
     }
 
@@ -171,6 +174,8 @@ public partial class MainWindow
         };
         win.Content = DialogLayout(new UIElement[] { columns }, ok, cancel);
         win.ShowDialog();
+        if (chosen is { } picked && picked.Item1.Runner.Id == RunnerIds.WingVIn)
+            WarnWingVInModSupport(title: title);
         return chosen;
     }
 

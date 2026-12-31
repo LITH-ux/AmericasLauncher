@@ -17,24 +17,30 @@ namespace AmericasLauncher;
 public partial class LmbPanel : UserControl
 {
     private readonly Func<string> _gameFolder;
+    private readonly Func<string> _gameExe;
+    private readonly Func<RunnerLaunchOptions?>? _getLaunchOptions;
     private readonly HttpClient _http;
     private readonly Func<List<LmbService.Release>, LmbService.Package?> _pickVersion;
     private readonly RunnerLog _log;
     private bool _busy;
-    /// <summary>The selected console: "S", "X", "PS5P" or "HEPC" (the file lmb-series.txt).</summary>
+    /// <summary>The selected console: "S", "X", "PS5P", "LOW8" or "HEPC" (the file lmb-series.txt).</summary>
     private string _selection = "S";
 
     /// <summary>Raised when the installed state or version changes, so the card can update.</summary>
     public event Action? StateChanged;
 
     public bool IsBusy => _busy;
+    internal Func<bool>? ConfirmInstallLocation { get; set; }
 
-    internal LmbPanel(ImageSource? cover, Func<string> gameFolder, HttpClient http,
-        Func<List<LmbService.Release>, LmbService.Package?> pickVersion, RunnerLog log)
+    internal LmbPanel(ImageSource? cover, Func<string> gameFolder, Func<string> gameExe, HttpClient http,
+        Func<List<LmbService.Release>, LmbService.Package?> pickVersion, RunnerLog log,
+        Func<RunnerLaunchOptions?>? getLaunchOptions = null)
     {
         InitializeComponent();
         _log = log;
         _gameFolder = gameFolder;
+        _gameExe = gameExe;
+        _getLaunchOptions = getLaunchOptions;
         _http = http;
         _pickVersion = pickVersion;
 
@@ -42,6 +48,7 @@ public partial class LmbPanel : UserControl
 
         _selection = LmbSelection();
         ThumbOffset.X = SlotOffset(_selection);
+        ApplyConsole(_selection);
 
         ShowState();
         _ = RefreshLatestAsync();
@@ -59,7 +66,7 @@ public partial class LmbPanel : UserControl
         try
         {
             var v = File.Exists(SeriesFile) ? File.ReadAllText(SeriesFile).Trim() : "";
-            return v is "X" or "PS5P" or "HEPC" ? v : "S";
+            return v is "X" or "PS5P" or "LOW8" or "HEPC" ? v : "S";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "S"; }
     }
@@ -174,12 +181,13 @@ public partial class LmbPanel : UserControl
     }
 
     /// <summary>
-    /// Writes the launcher's game_dir into lmb.toml from Americas Launcher's Game Folder, so Launch Game finds the game
-    /// after a fresh install and after every update. Nothing is written when the Game Folder is not set yet.
+    /// Writes LMB's game_dir into lmb.toml: the folder that holds the Game Exe, so Launch Game finds the game after a
+    /// fresh install and after every update even when the Game Folder is its parent. Nothing is written when neither
+    /// setting gives an existing folder.
     /// </summary>
     private void SyncGameDir()
     {
-        var folder = (_gameFolder() ?? "").Trim();
+        var folder = LmbGameDir.Resolve(_gameFolder(), _gameExe());
         if (folder.Length == 0 || !Directory.Exists(folder))
         {
             Say("Set the game folder in Settings, then install again so Launch Game can find the game.");
@@ -220,7 +228,19 @@ public partial class LmbPanel : UserControl
     {
         _selection = selection;
         ThumbOffset.X = SlotOffset(selection);
+        ApplyConsole(selection);
         LmbSaveSelection(selection);
+    }
+
+    /// <summary>Colours the five presets: the selected one stays white on the red thumb, the rest use the
+    /// theme's secondary text, so they stay readable in the light theme (as Vodka's console switch).</summary>
+    private void ApplyConsole(string selection)
+    {
+        SeriesSButton.SetResourceReference(Control.ForegroundProperty, selection == "S" ? "Text.OnAccent" : "Text.Secondary");
+        SeriesXButton.SetResourceReference(Control.ForegroundProperty, selection == "X" ? "Text.OnAccent" : "Text.Secondary");
+        Ps5ProButton.SetResourceReference(Control.ForegroundProperty, selection == "PS5P" ? "Text.OnAccent" : "Text.Secondary");
+        LowSpecButton.SetResourceReference(Control.ForegroundProperty, selection == "LOW8" ? "Text.OnAccent" : "Text.Secondary");
+        HighEndPcButton.SetResourceReference(Control.ForegroundProperty, selection == "HEPC" ? "Text.OnAccent" : "Text.Secondary");
     }
 
     private void Launch_Click(object sender, RoutedEventArgs e) => _ = Run(async () =>
@@ -231,7 +251,8 @@ public partial class LmbPanel : UserControl
             return;
         }
         Say("Launching " + LabelFor(_selection) + "...");
-        var code = await LmbService.PlayAsync(ProfileFor(_selection), Say, "The game has closed.");
+        var options = _getLaunchOptions?.Invoke();
+        var code = await LmbService.PlayAsync(ProfileFor(_selection), Say, "The game has closed.", options?.Env, options?.ExtraArgs);
         Say(code == 0 ? "Launch finished." : $"Launch ended with exit code {code}.");
     });
 
@@ -254,6 +275,7 @@ public partial class LmbPanel : UserControl
 
     private void Install_Click(object sender, RoutedEventArgs e)
     {
+        if (!LmbService.IsInstalled && ConfirmInstallLocation?.Invoke() == false) return;
         InstallMenu.PlacementTarget = InstallButton;
         InstallMenu.IsOpen = true;
     }

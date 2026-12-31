@@ -29,8 +29,8 @@ public static class LmbService
     /// <summary>Where the LMB folder was moved to (Manage > Move Runner folder). Empty: the default folder.</summary>
     public static string MovedDir { get; set; } = "";
 
-    public static string DefaultRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "larp-more-better");
-    public static string Root => string.IsNullOrWhiteSpace(MovedDir) ? DefaultRoot : MovedDir;
+    public static string DefaultRoot => RunnerInstallPaths.DefaultDedicated(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "larp-more-better"));
+    public static string Root => RunnerInstallPaths.Resolve(Models.RunnerIds.Lmb, DefaultRoot, MovedDir);
     public static string BinDir => Path.Combine(Root, "bin");
 
     /// <summary>LMB's mods folder. The Universal MFG-Unlocker's DLL goes here, not into bin.</summary>
@@ -74,7 +74,8 @@ public static class LmbService
     /// own reading, and without it frame generation is not offered), and --profile is passed only when the preset
     /// differs from the one applied last, so the settings changed in the game (F10) are kept.
     /// </summary>
-    public static async Task<int> PlayAsync(string profile, Action<string> log, string pauseMessage)
+    public static async Task<int> PlayAsync(string profile, Action<string> log, string pauseMessage,
+        IReadOnlyDictionary<string, string>? environment = null, string? extraArgs = null)
     {
         // Before Native Setup there is no game to start, and after an update larp.exe is the old one:
         // open LMB's own window, which runs the setup.
@@ -96,6 +97,11 @@ public static class LmbService
             args.Add("--profile");
             args.Add(profile);
         }
+        if (!string.IsNullOrWhiteSpace(extraArgs))
+        {
+            foreach (var match in Regex.Matches(extraArgs, "\"([^\"]*)\"|(\\S+)").Cast<Match>())
+                args.Add(match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value);
+        }
         // An update made outside this launcher is only known from LMB's own error message.
         var outdated = false;
         void Watch(string line)
@@ -103,7 +109,7 @@ public static class LmbService
             if (line.Contains("run setup again", StringComparison.OrdinalIgnoreCase)) outdated = true;
             log(line);
         }
-        var run = LmbProcess.RunExeAsync(LauncherExe, args, Root, Watch, pauseMessage);
+        var run = LmbProcess.RunExeAsync(LauncherExe, args, Root, Watch, pauseMessage, environment);
         await FollowLogsAsync(run, Watch);
         var code = await run;
         if (outdated && UsesNativeSetup)
@@ -223,10 +229,25 @@ public static class LmbService
     /// True from v0.9.0 on: larp.exe is no longer in the zip. LMB's own Native Setup creates it in the install
     /// folder itself, not in bin.
     /// </summary>
-    public static bool UsesNativeSetup => Version.TryParse(InstalledVersion(), out var v) && v >= new Version(0, 9, 0);
+    public static bool UsesNativeSetup
+    {
+        get
+        {
+            var raw = InstalledVersion()?.Trim().TrimStart('v', 'V').Split('-', '+')[0];
+            return Version.TryParse(raw, out var v) && v >= new Version(0, 9, 0);
+        }
+    }
 
-    /// <summary>The folder larp.exe is in: the install folder from v0.9.0 on, bin before that.</summary>
-    public static string EngineDir => UsesNativeSetup ? Root : BinDir;
+    /// <summary>The folder larp.exe is in: checks Root and bin first, otherwise Root from v0.9.0 on and bin before that.</summary>
+    public static string EngineDir
+    {
+        get
+        {
+            if (File.Exists(Path.Combine(Root, "larp.exe"))) return Root;
+            if (File.Exists(Path.Combine(BinDir, "larp.exe"))) return BinDir;
+            return UsesNativeSetup ? Root : BinDir;
+        }
+    }
 
     public static string EngineExe => Path.Combine(EngineDir, "larp.exe");
 
@@ -313,16 +334,55 @@ public static class LmbService
             using (var resp = await http.GetAsync(release.Url, HttpCompletionOption.ResponseHeadersRead))
             {
                 resp.EnsureSuccessStatusCode();
+                var total = resp.Content.Headers.ContentLength ?? -1;
+                await using var input = await resp.Content.ReadAsStreamAsync();
                 await using var fs = File.Create(zip);
-                await resp.Content.CopyToAsync(fs);
+                var buffer = new byte[64 * 1024];
+                long readTotal = 0;
+                int lastPercent = -1;
+                var lastLog = DateTime.UtcNow;
+                while (true)
+                {
+                    using var readCts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                    int read;
+                    try
+                    {
+                        read = await input.ReadAsync(buffer.AsMemory(0, buffer.Length), readCts.Token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw new IOException("Download stalled (no data received for 60 seconds). Check your internet connection, VPN, or firewall and try again.");
+                    }
+                    if (read == 0) break;
+                    await fs.WriteAsync(buffer.AsMemory(0, read));
+                    readTotal += read;
+                    var now = DateTime.UtcNow;
+                    if (total > 0)
+                    {
+                        var pct = (int)(readTotal * 100 / total);
+                        if (pct >= lastPercent + 5 || pct == 100 || (now - lastLog).TotalSeconds >= 2.0)
+                        {
+                            lastPercent = pct;
+                            lastLog = now;
+                            log($"Downloading v{release.Version}... {pct}% ({readTotal / 1048576.0:0.0} / {total / 1048576.0:0.0} MB)");
+                        }
+                    }
+                    else if ((now - lastLog).TotalSeconds >= 2.0)
+                    {
+                        lastLog = now;
+                        log($"Downloading v{release.Version}... {readTotal / 1048576.0:0.0} MB");
+                    }
+                }
             }
 
+            log("Verifying SHA-256...");
             string actual;
             using (var sha = SHA256.Create())
             using (var read = File.OpenRead(zip))
                 actual = Convert.ToHexString(sha.ComputeHash(read)).ToLowerInvariant();
             if (actual != expected) throw new InvalidOperationException("The download does not match its SHA-256. Nothing was installed.");
 
+            log("Unpacking files...");
             var extract = Path.Combine(work, "files");
             ZipFile.ExtractToDirectory(zip, extract);
             Directory.CreateDirectory(Root);

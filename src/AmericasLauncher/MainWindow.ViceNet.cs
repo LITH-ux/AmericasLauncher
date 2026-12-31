@@ -57,7 +57,7 @@ public partial class MainWindow
         ViceNetCheckButton.IsEnabled = !_viceNetBusy;
         ViceNetDeleteButton.IsEnabled = !_viceNetBusy && installed.Count > 0;
         ViceNetStatusText.Text = _viceNetBusy ? "Working..."
-            : installed.Count == 0 ? "Not installed."
+            : installed.Count == 0 ? "Not installed for any runner."
             : "Installed for: " + string.Join(", ", installed.Select(r => r.T.Runner.Title))
               + (_viceNetLatestTag != null ? $"  (Latest: {_viceNetLatestTag})" : "");
     }

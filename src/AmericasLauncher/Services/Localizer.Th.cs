@@ -5,6 +5,11 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string ThData = """
+No install folder is available for this selection. ||| ไม่มีโฟลเดอร์การติดตั้งสำหรับตัวเลือกนี้
+Folders found for {0} ||| โฟลเดอร์ที่พบสำหรับ {0}
+Searching for {0} folders on this PC… ||| กำลังค้นหาโฟลเดอร์ของ {0} บนพีซีเครื่องนี้…
+No {0} folders were found. Enter a path above or select Browse. ||| ไม่พบโฟลเดอร์ของ {0} ป้อนพาธด้านบนหรือเลือกเรียกดู
+Select a folder for {0}, or enter a path above. ||| เลือกโฟลเดอร์สำหรับ {0} หรือป้อนพาธด้านบน
 Actions ||| การดำเนินการ
 Updates ||| การอัปเดต
 Check for all updates ||| ตรวจสอบการอัปเดตทั้งหมด
@@ -759,13 +764,13 @@ soon ||| เร็วๆ นี้
 Update Available ||| มีการอัปเดตใหม่
 Launcher Language ||| ภาษาของลอนเชอร์
 Show Runners Name: ON ||| แสดงชื่อ runner: เปิด
-Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| แสดงชื่อ runner บน Discord ขณะเกมทำงาน ปิดเพื่อแสดงเฉพาะ GTA VI
+Show the runner's name on Discord while a game is running. Turn this off to only show Game Name. ||| แสดงชื่อ runner บน Discord ขณะเกมทำงาน ปิดเพื่อแสดงเฉพาะ Game Name
 Pipeline / shared cache for CNF ||| แคช Pipeline / แคชที่ใช้ร่วมกันของ CNF
 Pipeline / shared cache for Original CNF ||| แคช Pipeline / แคชที่ใช้ร่วมกันของ Original CNF
 Pipeline / shared cache for Larpcity ||| แคช Pipeline / แคชที่ใช้ร่วมกันของ Larpcity
 Pipeline / shared cache for Larp-AMD ||| แคช Pipeline / แคชที่ใช้ร่วมกันของ Larp-AMD
 Show your Americas Launcher status on Discord while the launcher is open. ||| แสดงสถานะ Americas Launcher บน Discord ขณะที่เปิดตัวเรียกใช้งานอยู่
-Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| แสดงชื่อ Build ที่ใช้งานอยู่บน Discord ขณะที่เกมทำงานอยู่ ปิดเพื่อแสดงเฉพาะ GTA VI
+Show the active build name on Discord while a game is running. Turn this off to only show Game Name. ||| แสดงชื่อ Build ที่ใช้งานอยู่บน Discord ขณะที่เกมทำงานอยู่ ปิดเพื่อแสดงเฉพาะ Game Name
 If Windows Security flags Original CNF, keep the file blocked. Check the download source and ask the runner’s maintainers to review the alert before running it. ||| หากความปลอดภัยของ Windows แจ้งเตือนเกี่ยวกับ Original CNF ให้คงการบล็อกไฟล์ไว้ ตรวจสอบแหล่งดาวน์โหลดและขอให้ผู้ดูแลรันเนอร์ตรวจสอบคำเตือนก่อนเรียกใช้
 Mods for CNF may not work yet. This has not been tested. ||| ม็อดสำหรับ CNF อาจยังใช้ไม่ได้ เนื่องจากยังไม่ได้ทดสอบ
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\CNF-Larp\mods หากไม่มี Launcher จะสร้างให้ ไม่สามารถเปลี่ยนโฟลเดอร์ได้ที่นี่
@@ -2460,7 +2465,7 @@ Update now ||| อัปเดตทันที
 VIctory - Bogdy ||| VIctory - Bogdy
 Version: - ||| เวอร์ชัน: -
 ViceX ||| ViceX
-ViceX is a free story mode trainer for GTA VI: 438 options in 12 languages, no telemetry. Press ||| ViceX คือเทรนเนอร์ฟรีสำหรับโหมดเนื้อเรื่องของ GTA VI: 438 ตัวเลือกใน 12 ภาษา ไม่มีการส่งข้อมูลกลับ กด
+ViceX is a free story mode trainer for the game: 438 options in 12 languages, no telemetry. Press ||| ViceX คือเทรนเนอร์ฟรีสำหรับโหมดเนื้อเรื่องของ the game: 438 ตัวเลือกใน 12 ภาษา ไม่มีการส่งข้อมูลกลับ กด
 in the game to open the menu. ||| ในเกมเพื่อเปิดเมนู
 Vise Mod ||| Vise Mod
 Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod เป็นตัวขยายสคริปต์ที่เมนู trainer สคริปต์ Luau และม็อดจำนวนมากทำงานบนมัน เปิดเมนู trainer ในเกมด้วย
@@ -2688,7 +2693,7 @@ Could not check or update: ||| ตรวจสอบหรืออัปเด�
 All installed mods are up to date. ||| ม็อดที่ติดตั้งทั้งหมดเป็นเวอร์ชันล่าสุด
 Music in the game's radio ||| เพลงในวิทยุของเกม
 AI NPCs (VISE plugin) ||| NPC AI (ปลั๊กอิน VISE)
-AI NPCs for GTA VI story mode ||| NPC AI สำหรับโหมดเนื้อเรื่อง GTA VI
+AI NPCs for story mode ||| NPC AI สำหรับโหมดเนื้อเรื่อง the game
 ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET เป็นปลั๊กอิน VISE ต้องติดตั้ง Vise Mod ก่อน
 NPC styles in shops ||| สไตล์ NPC ในร้านค้า
 NPC styles and clothes in shops ||| สไตล์และเสื้อผ้า NPC ในร้านค้า
@@ -2706,5 +2711,35 @@ Classic (3.x) | Native ||| คลาสสิก (3.x) | เนทีฟ
 Suspect is not installed. Click Install first. ||| ยังไม่ได้ติดตั้ง Suspect คลิก Install ก่อน
 Use Suspect Classic (3.x) ||| ใช้ Suspect Classic (3.x)
 Use Suspect Native ||| ใช้ Suspect Native
+Manage installed runners, disk usage, cache/pipeline folders, and move locations. ||| จัดการ runner ที่ติดตั้ง พื้นที่ดิสก์ โฟลเดอร์แคช/ไปป์ไลน์ และตำแหน่งจัดเก็บ
+No runners are installed yet. Install a runner on the Launch Game page first. ||| ยังไม่มี runner ที่ติดตั้ง โปรดติดตั้ง runner ที่หน้า Launch Game ก่อน
+Installed runners and the mods currently found in each one. Click a launcher mod to jump to its card. ||| runner ที่ติดตั้งและม็อดที่พบในแต่ละตัว คลิกที่ม็อดเพื่อไปยังการ์ดของมัน
+Total runner size ||| ขนาดรวมของ runner
+Cache / Pipeline size ||| ขนาดแคช / ไปป์ไลน์
+Clear Cache/Pipeline ||| ล้างแคช/ไปป์ไลน์
+Uninstall Runner ||| ถอนการติดตั้ง runner
+Calculating... ||| กำลังคำนวณ...
+No mods installed for this runner yet. ||| ยังไม่มีม็อดที่ติดตั้งสำหรับ runner นี้
+No mods ||| ไม่มีม็อด
+1 mod ||| 1 ม็อด
+Soon ||| เร็วๆ นี้
+Add runner to Shared saves ||| เพิ่ม runner ลงในเซฟที่แชร์
+Choose a runner to join Shared saves: ||| เลือก runner เพื่อเข้าร่วมเซฟที่แชร์:
+All runners with saves for this game are already using Shared saves. ||| runner ทั้งหมดที่มีเซฟใช้เซฟที่แชร์อยู่แล้ว
+Choose a save from Backup History or Shared Saves: ||| เลือกเซฟจากประวัติหรือเซฟที่แชร์:
+No runners are installed yet. Install a runner first. ||| ยังไม่มี runner ที่ติดตั้ง โปรดติดตั้งก่อน
+Display & Upscaling ||| การแสดงผลและอัปสเกล
+Latency & World ||| ความหน่วงและโลก
+Latency, Ray Tracing & World ||| ความหน่วง เรย์เทรซิง และโลก
+Post-Processing & Features ||| โพสต์โพรเซสซิงและฟีเจอร์
+Features, Post-Processing & DLC ||| ฟีเจอร์ โพสต์โพรเซสซิง และ DLC
+Open settings.ini ||| เปิด settings.ini
+Nvidia Shader Heap ||| Nvidia Shader Heap
+DLC: Ultimate Edition ||| DLC: Ultimate Edition
+DLC: Vice City Pack ||| DLC: Vice City Pack
+Uninstall runtime ||| ถอนการติดตั้ง runtime
+Download Game ||| ดาวน์โหลดเกม
+Check setup ||| ตรวจสอบการตั้งค่า
+Like ||| ถูกใจ
 """;
 }

@@ -101,15 +101,21 @@ public static class ReleaseDownload
                 Directory.Delete(inner);
             }
 
-            if (keepFromOld != null) KeepFromOld(root, staging, keepFromOld, carried);
+            if (keepFromOld != null) KeepFromOld(root, staging, "", keepFromOld, carried);
             FolderSwap.Replace(staging, root, ".old", keepAside: false);
         }
         catch (Exception error)
         {
             try
             {
-                foreach (var name in carried)
-                    Directory.Move(Path.Combine(staging, name), Path.Combine(root, name));
+                for (var i = carried.Count - 1; i >= 0; i--)
+                {
+                    var rel = carried[i];
+                    var dest = Path.Combine(root, rel);
+                    var destParent = Path.GetDirectoryName(dest);
+                    if (destParent != null) Directory.CreateDirectory(destParent);
+                    Directory.Move(Path.Combine(staging, rel), dest);
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -123,19 +129,32 @@ public static class ReleaseDownload
     }
 
     /// <summary>
-    /// Moves the top-level entries of <paramref name="oldRoot"/> that the new copy lacks into it, adding each name to
-    /// <paramref name="moved"/> as it goes. Directory.Move moves files as well as folders.
+    /// Moves entries of <paramref name="oldRoot"/> that the new copy lacks into it, recursing into directories
+    /// that exist in both (so e.g. user files and subfolders inside scripts\, mods\, plugins\, or data\ are
+    /// never wiped when a release zip also ships that folder). Each moved relative path is added to
+    /// <paramref name="moved"/> so a failed swap can put it back cleanly.
     /// </summary>
-    private static void KeepFromOld(string oldRoot, string newRoot, Func<string, bool> keep, List<string> moved)
+    private static void KeepFromOld(string oldRoot, string newRoot, string relativeParent, Func<string, bool> keep, List<string> moved)
     {
-        if (!Directory.Exists(oldRoot)) return;
-        foreach (var entry in Directory.GetFileSystemEntries(oldRoot))
+        var oldDir = relativeParent.Length == 0 ? oldRoot : Path.Combine(oldRoot, relativeParent);
+        if (!Directory.Exists(oldDir)) return;
+        foreach (var entry in Directory.GetFileSystemEntries(oldDir))
         {
             var name = Path.GetFileName(entry);
-            var target = Path.Combine(newRoot, name);
-            if (!keep(name) || File.Exists(target) || Directory.Exists(target)) continue;
-            Directory.Move(entry, target);
-            moved.Add(name);
+            var relative = relativeParent.Length == 0 ? name : Path.Combine(relativeParent, name);
+            if (relativeParent.Length == 0 && !keep(name)) continue;
+            var target = Path.Combine(newRoot, relative);
+            if (!File.Exists(target) && !Directory.Exists(target))
+            {
+                var targetParent = Path.GetDirectoryName(target);
+                if (targetParent != null) Directory.CreateDirectory(targetParent);
+                Directory.Move(entry, target);
+                moved.Add(relative);
+            }
+            else if (Directory.Exists(entry) && Directory.Exists(target))
+            {
+                KeepFromOld(oldRoot, newRoot, relative, keep, moved);
+            }
         }
     }
 }

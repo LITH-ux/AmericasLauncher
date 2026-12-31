@@ -18,8 +18,9 @@ internal static class BogdyMods
 
     public static IReadOnlyList<string> Install(string file)
     {
-        var root = Path.GetFullPath(BogdyPackage.Root);
-        if (!File.Exists(BogdyPackage.ExePath)) throw new IOException("Install VIctory - Bogdy first.");
+        var nvidia = RunnerService.BogdyNvidia;
+        var root = Path.GetFullPath(BogdyPackage.RootFor(nvidia));
+        if (!File.Exists(BogdyPackage.ExePathFor(nvidia))) throw new IOException("Install VIctory - Bogdy first.");
         var ext = Path.GetExtension(file).ToLowerInvariant();
         return ext switch
         {
@@ -38,7 +39,10 @@ internal static class BogdyMods
         {
             if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\')) continue;
             var rel = SafeRelative(entry.FullName);
-            if (rel.Split('/')[0].Equals(DataFolder, StringComparison.OrdinalIgnoreCase)) continue;   // the player's saves and settings
+            var top = rel.Split('/')[0];
+            if (top.Equals(DataFolder, StringComparison.OrdinalIgnoreCase)
+                || top.Equals("deluxe", StringComparison.OrdinalIgnoreCase)
+                || top.Equals("nativa", StringComparison.OrdinalIgnoreCase)) continue;   // the player's saves and settings
             var target = Resolve(root, rel);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             entry.ExtractToFile(target, overwrite: true);

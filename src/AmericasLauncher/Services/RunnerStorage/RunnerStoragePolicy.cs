@@ -115,9 +115,10 @@ internal sealed class RunnerStoragePolicy(AppConfig config, RunnerStorageResolve
             return CheckCache(folder);
 
         var coroq = request is { RunnerId: RunnerIds.Coroq, Target: StorageTarget.Installation };
+        var wingVin = request is { RunnerId: RunnerIds.WingVIn, Target: StorageTarget.Installation };
         var continued = request.Target == StorageTarget.Release
             && registry.FindProfile(request.RunnerId)?.Definition.Id == RunnerIds.VodkaContinued;
-        if (coroq || continued)
+        if (coroq || wingVin || continued)
         {
             // Vodka's release can move independently of the data root in InstallationRoots.
             var release = RunnerService.VodkaReleaseDir;
@@ -125,7 +126,7 @@ internal sealed class RunnerStoragePolicy(AppConfig config, RunnerStorageResolve
             if (!paths.HasBuildFiles(request.RunnerId, folder)) return StorageBlockReason.Missing;
         }
         // A redirected release may exactly match a different runner's local installation.
-        if ((!coroq && AtOrUnder(folder, paths.CoroqRoot)) || (!continued && AtOrUnder(folder, paths.ContinuedRoot)))
+        if ((!coroq && AtOrUnder(folder, paths.CoroqRoot)) || (!wingVin && AtOrUnder(folder, paths.WingVInRoot)) || (!continued && AtOrUnder(folder, paths.ContinuedRoot)))
             return StorageBlockReason.Overlap;
 
         if (request.Target == StorageTarget.Installation)
@@ -161,7 +162,7 @@ internal sealed class RunnerStoragePolicy(AppConfig config, RunnerStorageResolve
     [
         .. Enum.GetValues<CnfRunner>().Select(paths.CnfFolder),
         paths.FoxHoundRoot, paths.AnachronicRoot, paths.Local(RunnerIds.ReVictory), RunnerService.VodkaRootDirectory,
-        paths.CoroqRoot, paths.ContinuedRoot,
+        paths.CoroqRoot, paths.WingVInRoot, paths.ContinuedRoot,
         paths.Local("darner"), paths.Local("victory"), paths.Local("xcl")
     ];
 
@@ -170,8 +171,8 @@ internal sealed class RunnerStoragePolicy(AppConfig config, RunnerStorageResolve
     private bool OverlapsDarnerFiles(string folder)
     {
         var original = DarnerFolders.DefaultHome;
-        var live = DarnerFolders.Read(config.DarnerFolder);
-        var picked = DarnerFolders.Read(original, config.DarnerFolder, _ => null);
+        var live = DarnerFolders.Read(RunnerInstallPaths.Resolve(RunnerIds.Darner, config.DarnerFolder));
+        var picked = DarnerFolders.Read(original, RunnerInstallPaths.Resolve(RunnerIds.Darner, config.DarnerFolder), _ => null);
         if (picked.ChosenHome == null || live.ChosenHome == null) return true;
         bool Overlaps(string path) => AtOrUnder(path, folder) || AtOrUnder(folder, path);
         foreach (var path in new[] { live.ChosenHome, live.PreviousHome, picked.ChosenHome, picked.PreviousHome })
@@ -247,7 +248,7 @@ internal sealed class RunnerStoragePolicy(AppConfig config, RunnerStorageResolve
     private bool OverlapsSystemPaths(string root)
     {
         foreach (var path in new[] { config.GameFolder, config.GameExe, AppContext.BaseDirectory, Paths.Root,
-                     config.DarnerFolder, config.ReVIctoryFolder, Path.Combine(Paths.Root, "saves"),
+                     RunnerInstallPaths.Resolve(RunnerIds.Darner, config.DarnerFolder), RunnerInstallPaths.Resolve(RunnerIds.ReVictory, config.ReVIctoryFolder), Path.Combine(Paths.Root, "saves"),
                      Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
                      Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
                      Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
@@ -312,7 +313,7 @@ internal sealed class RunnerStoragePolicy(AppConfig config, RunnerStorageResolve
     internal bool CanResetDirectory(string path)
     {
         if (!Directory.Exists(path) || !AtOrUnder(path, paths.DataHome) || CheckDirectory(path) != StorageBlockReason.None) return false;
-        foreach (var other in new[] { config.GameFolder, config.GameExe, config.DarnerFolder, config.ReVIctoryFolder,
+        foreach (var other in new[] { config.GameFolder, config.GameExe, RunnerInstallPaths.Resolve(RunnerIds.Darner, config.DarnerFolder), RunnerInstallPaths.Resolve(RunnerIds.ReVictory, config.ReVIctoryFolder),
                      RunnerService.CustomCacheRoot, RunnerService.CustomRunnersRoot, RunnerService.VodkaRoot })
         {
             if (AtOrUnder(path, other) || AtOrUnder(other, path)) return false;

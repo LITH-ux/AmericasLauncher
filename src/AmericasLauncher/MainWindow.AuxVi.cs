@@ -29,7 +29,7 @@ public partial class MainWindow
         string text;
         if (vise.Count == 0) text = "VISE is not installed in any runner. Install it first (the Vise Mod card).";
         else if (installed.Count == 0)
-            text = _auxViLatestTag == null ? "Not installed." : $"Not installed. Latest version: {_auxViLatestTag}.";
+            text = _auxViLatestTag == null ? "Not installed for any runner." : $"Not installed for any runner. Latest version: {_auxViLatestTag}.";
         else
         {
             text = "Installed for: " + string.Join(", ",

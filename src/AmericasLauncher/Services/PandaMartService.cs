@@ -306,7 +306,7 @@ public static class PandaMartService
         return path;
     }
 
-    /// <summary>Checks every file of the zip's mods folder against the zip's own SHA256SUMS.txt.</summary>
+    /// <summary>Checks every file of the zip's mods or plugins folder against the zip's own SHA256SUMS.txt.</summary>
     private static void VerifyAgainstSums(string sumsPath, string pkg)
     {
         if (!File.Exists(sumsPath)) throw new InvalidOperationException("The zip has no SHA256SUMS.txt.");
@@ -315,7 +315,8 @@ public static class PandaMartService
             var m = HashLine.Match(line);
             if (!m.Success) continue;
             var rel = m.Groups[2].Value.Replace('/', '\\');
-            if (!rel.StartsWith("mods\\", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!rel.StartsWith("mods\\", StringComparison.OrdinalIgnoreCase)
+                && !rel.StartsWith("plugins\\", StringComparison.OrdinalIgnoreCase)) continue;
             var file = Path.Combine(pkg, rel);
             if (!File.Exists(file)) throw new InvalidOperationException($"{rel} is missing from the zip.");
             string actual;

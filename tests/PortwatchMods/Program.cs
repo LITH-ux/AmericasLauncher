@@ -5,6 +5,124 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using AmericasLauncher.Services;
 
+using AmericasLauncher;
+using AmericasLauncher.Models;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+
+static void CheckRdnaPicker()
+{
+    var tmp = Directory.CreateTempSubdirectory("rdna-picker-");
+    var previous = RunnerService.CustomRunnersRoot;
+    var previousVodkaInstall = RunnerService.VodkaInstallDir;
+    try
+    {
+        var managed = Path.Combine(tmp.FullName, "managed");
+        RunnerService.CustomRunnersRoot = managed;
+        RunnerService.VodkaInstallDir = Path.Combine(tmp.FullName, "vodka-release");
+        using var reader = new StreamReader(typeof(ConfigService).Assembly.GetManifestResourceStream("Data/runners.json")!);
+        var profiles = ConfigService.ParseRunners(reader.ReadToEnd())!.ToList();
+        profiles.Single(p => p.Id == "vodka-rdna").Id = "Vodka-RDNA";
+        var custom = new RunnerProfile { Id = "test-fork", Exe = "fork.exe" };
+        profiles.Add(custom);
+        var registry = new RunnerRegistry(profiles);
+        var window = (MainWindow)RuntimeHelpers.GetUninitializedObject(typeof(MainWindow));
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        void Set(string field, object value) => typeof(MainWindow).GetField(field, flags)!.SetValue(window, value);
+        Set("_config", new AppConfig { UseRecommended = false });
+        Set("_profiles", registry.ConfiguredProfiles);
+        Set("_runnerRegistry", registry);
+        var options = LaunchOptionsStore.Load(Path.Combine(tmp.FullName, "options.json"));
+        Set("_launchStore", options);
+        var exe = Path.Combine(managed, "sources", "Vodka-RDNA", "target", "release", "vodka.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
+        File.WriteAllText(exe, "");
+        var home = Directory.CreateDirectory(Path.Combine(tmp.FullName, "rdna-home")).FullName;
+        var expected = Path.Combine(home, "mods");
+        IEnumerable<PortwatchRunner> Pick() => window.PortwatchRunnersFor(home).Where(r => r.Build == "vodka-rdna");
+        var rdna = Pick().Single();
+        if (rdna.Name != "Vodka-RDNA" || rdna.Exe != exe || rdna.Mods != expected || rdna.Destination("Example.dll") != Path.Combine(expected, "Example.dll"))
+            throw new Exception($"Incorrect RDNA destination {rdna}");
+        void Option(string id, string key, string value) =>
+            options.Set(id, new RunnerLaunchOptions { Env = { [key] = value } });
+        var source = Path.Combine(managed, "sources", "Vodka-RDNA");
+        Option("vodka-rdna", "LARP_MODS_DIR", "{file:location.txt}");
+        if (Pick().Single().Mods != expected) throw new Exception("Missing file should use default mods");
+        File.WriteAllText(Path.Combine(source, "location.txt"), expected);
+        if (Pick().Single().Mods != expected) throw new Exception("Default from file was ignored");
+        File.WriteAllText(Path.Combine(source, "location.txt"), tmp.FullName);
+        if (Pick().Any()) throw new Exception("Redirected mods accepted");
+        Option("vodka-rdna", "LARP_MODS_DIR", "");
+        if (Pick().Any()) throw new Exception("Explicit unset treated as default");
+        Option("vodka-rdna", "LARP_DATA_DIR", Path.Combine(expected, "saves"));
+        if (Pick().Any()) throw new Exception("Data overlap accepted");
+        options.Set("vodka-rdna", new());
+        string vodka = Path.Combine(managed, "sources", "vodka", "target", "release", "vodka.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(vodka)!);
+        File.WriteAllText(vodka, "");
+        Option("vodka", "LARP_MODS_DIR", expected);
+        if (Pick().Any()) throw new Exception("Shared mods folder accepted");
+        options.Set("vodka", new());
+        var fork = RunnerService.SourceExePath(custom);
+        Directory.CreateDirectory(Path.GetDirectoryName(fork)!);
+        File.WriteAllText(fork, "");
+        Option(custom.Id, "LARP_MODS_DIR", expected);
+        if (Pick().Any()) throw new Exception("Custom mods overlap accepted");
+        Option(custom.Id, "LARP_DATA_DIR", Path.GetPathRoot(expected)!);
+        if (Pick().Any()) throw new Exception("Drive root overlap accepted");
+        var alias = Path.Combine(tmp.FullName, "alias");
+        using (var link = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe",
+            $"/d /c mklink /J \"{alias}\" \"{home}\"") { UseShellExecute = false, RedirectStandardOutput = true })!)
+        {
+            link.WaitForExit();
+            if (link.ExitCode != 0) throw new Exception("Cannot create test junction");
+        }
+        try
+        {
+            Option(custom.Id, "LARP_DATA_DIR", Path.Combine(alias, "mods", "saves"));
+            if (Pick().Any()) throw new Exception("Aliased data overlap accepted");
+        }
+        finally { Directory.Delete(alias); }
+        options.Set(custom.Id, new());
+        string bin = Path.GetDirectoryName(exe)!;
+        File.WriteAllText(Path.Combine(bin, "vise.ini"), "");
+        File.WriteAllText(Path.Combine(bin, "vise_core.dll"), "");
+        Option("vodka-rdna", "LARP_MODS_DIR", tmp.FullName);
+        var redirected = Pick().Single();
+        if (redirected.Mods != null || redirected.Destination("plugins/Test.asi") != Path.Combine(bin, "plugins", "Test.asi"))
+            throw new Exception("Redirect should still allow explicit VISE layout");
+        try { redirected.Destination("Test.asi"); throw new Exception("Assumed VISE with unknown ViceHook state"); }
+        catch (InvalidDataException) { }
+        var classic = Path.GetDirectoryName(vodka)!;
+        File.WriteAllText(Path.Combine(classic, "vise.ini"), "");
+        File.WriteAllText(Path.Combine(classic, "vise_core.dll"), "");
+        PortwatchRunner? Classic() => window.PortwatchRunnersFor(home).SingleOrDefault(r => r.Build == "vodka");
+        Option("vodka-rdna", "LARP_MODS_DIR", RunnerService.VodkaModsDirectory);
+        var hidden = Classic() ?? throw new Exception("Explicit classic VISE unavailable");
+        if (!hidden.ViceHookUnknown) throw new Exception("Hidden classic mods assumed safe");
+        try { hidden.Destination("Test.asi"); throw new Exception("Assumed classic VISE"); }
+        catch (InvalidDataException) { }
+        Option("vodka", "LARP_MODS_DIR", tmp.FullName);
+        var plugins = Path.Combine(classic, "plugins");
+        Option("vodka-rdna", "LARP_MODS_DIR", plugins);
+        if (Classic() != null) throw new Exception("Shared plugins accepted");
+        File.Delete(exe);
+        if (Classic() == null) throw new Exception("Uninstalled profile retained mods claim");
+        Option("vodka-rdna", "LARP_DATA_DIR", plugins);
+        if (Classic() != null) throw new Exception("Retained save path ignored");
+        options.Set("vodka-rdna", new());
+        if (Pick().Any()) throw new Exception("Missing RDNA executable listed");
+        Console.WriteLine($"Portwatch picker verified: {rdna.Name} => {expected}");
+    }
+    finally
+    {
+        RunnerService.CustomRunnersRoot = previous;
+        RunnerService.VodkaInstallDir = previousVodkaInstall;
+        tmp.Delete(true);
+    }
+}
+CheckRdnaPicker();
+
 int checks = 0;
 void Check(bool ok, string message)
 {
@@ -187,6 +305,21 @@ try
     using var dll = PortwatchPackage.Prepare(zippedDll, "Example.zip", runner, default);
     dll.Install(() => runner, default);
     Check(File.ReadAllBytes(Path.Combine(runner.Mods!, "Example.dll")).SequenceEqual(library), "DLL missed the selected mods root.");
+    using var quitZip = Archive(("NativeQuit.ini", script), ("NativeQuit.asi", library), ("LICENSE", script));
+    using var quit = PortwatchPackage.Prepare(quitZip, "NativeQuit.zip", runner, default);
+    string quitIni = Path.Combine(plugins, "NativeQuit.ini");
+    Check(quit.Paths.Count() == 2 && quit.Paths.Contains(quitIni) && quit.Paths.Contains(Path.Combine(plugins, "NativeQuit.asi")),
+        "Paired INI must follow its VISE plugin even when first in the archive.");
+    using var unrelated = Archive(("Other.asi", library), ("unrelated.ini", script));
+    Reject(() => PortwatchPackage.Prepare(unrelated, "other.zip", runner, default).Dispose(), "Unmatched INI accepted.");
+    File.WriteAllText(quitIni, "player settings");
+    Reject(() => quit.Install(() => runner, default), "Existing INI overwritten.");
+    Check(File.ReadAllText(quitIni) == "player settings" && !File.Exists(Path.Combine(plugins, "NativeQuit.asi")),
+        "Failed install changed existing settings or left a plugin behind.");
+    File.Delete(quitIni);
+    quit.Install(() => runner, default);
+    Check(File.ReadAllBytes(quitIni).SequenceEqual(script) && File.ReadAllBytes(Path.Combine(plugins, "NativeQuit.asi")).SequenceEqual(library),
+        "Paired plugin and INI not installed together.");
     using var asi = PortwatchPackage.Prepare(new MemoryStream(library), "Plugin.asi", runner, default);
     Check(asi.Paths.Single() == Path.Combine(plugins, "Plugin.asi"), "VISE plugin path.");
     File.WriteAllText(Path.Combine(runner.Mods!, "ViceHook.dll"), "");

@@ -11,14 +11,18 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
     internal string Local(string name) =>
         Path.Combine(localHome ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), name);
 
-    internal string CnfDefault(CnfRunner runner) => runner switch
+    internal string CnfDefault(CnfRunner runner)
     {
-        CnfRunner.Original => Path.Combine(DataHome, "CNF-Larp"),
-        CnfRunner.Community => Path.Combine(DataHome, "CNF-Larp-Community"),
-        CnfRunner.Amd => Path.Combine(DataHome, "CNF-Larp-AMD"),
-        CnfRunner.Gimzzy => Local("gimzzylarp"),
-        _ => throw new ArgumentOutOfRangeException(nameof(runner))
-    };
+        var legacy = runner switch
+        {
+            CnfRunner.Original => Path.Combine(DataHome, "CNF-Larp"),
+            CnfRunner.Community => Path.Combine(DataHome, "CNF-Larp-Community"),
+            CnfRunner.Amd => Path.Combine(DataHome, "CNF-Larp-AMD"),
+            CnfRunner.Gimzzy => Local("gimzzylarp"),
+            _ => throw new ArgumentOutOfRangeException(nameof(runner))
+        };
+        return RunnerInstallPaths.DefaultDedicated(legacy);
+    }
 
     internal string CnfOverride(CnfRunner runner) => runner switch
     {
@@ -29,29 +33,40 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
     };
 
     internal string CnfFolder(CnfRunner runner) =>
+        RunnerInstallPaths.TryGet(RunnerRegistry.CnfId(runner), out var path) ? path :
         string.IsNullOrWhiteSpace(CnfOverride(runner)) ? CnfDefault(runner) : CnfOverride(runner);
 
-    internal string FoxHoundRoot => string.IsNullOrWhiteSpace(config.FoxHoundFolder)
-        ? Path.Combine(DataHome, "AmericasLauncher", "foxhound") : config.FoxHoundFolder;
+    internal string FoxHoundRoot => RunnerInstallPaths.ResolveDedicated(RunnerIds.FoxHound,
+        Path.Combine(DataHome, "AmericasLauncher", "foxhound"), config.FoxHoundFolder);
 
     // No removal is resolved for it: its saves can be in "data-series-s", which RunnerCleanup does not keep.
     internal string AnachronicRoot => string.IsNullOrWhiteSpace(config.AnachronicFolder)
         ? Path.Combine(DataHome, "AmericasLauncher", "anachronic") : config.AnachronicFolder;
 
-    internal string Executable(string id) => id switch
+    internal string Executable(string id)
     {
-        RunnerIds.Darner => InFolder(config.DarnerFolder, "darner.exe"),
-        RunnerIds.ReVictory => InFolder(config.ReVIctoryFolder, "victory.exe"),
-        RunnerIds.FoxHound => Path.Combine(FoxHoundRoot, "Foxhound.exe"),
-        _ => throw new ArgumentOutOfRangeException(nameof(id))
-    };
+        string Folder(string configured)
+        {
+            if (RunnerInstallPaths.TryGet(id, out var path)) return path;
+            if (!RunnerInstallPaths.HasSharedRoot || !string.IsNullOrWhiteSpace(configured))
+                return configured;
+            return RunnerInstallPaths.SharedOrExisting(RunnerService.CustomRunnersRoot, id, id);
+        }
+        return id switch
+        {
+            RunnerIds.Darner => InFolder(Folder(config.DarnerFolder), "darner.exe"),
+            RunnerIds.ReVictory => InFolder(Folder(config.ReVIctoryFolder), "victory.exe"),
+            RunnerIds.FoxHound => Path.Combine(FoxHoundRoot, "Foxhound.exe"),
+            _ => throw new ArgumentOutOfRangeException(nameof(id))
+        };
+    }
 
     private static string InFolder(string folder, string name) =>
         string.IsNullOrWhiteSpace(folder) ? "" : Path.Combine(folder, name);
 
     private string LocalInstallation(string path)
     {
-        if (localHome == null) return path;
+        if (localHome == null || !string.IsNullOrWhiteSpace(RunnerService.CustomRunnersRoot)) return path;
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var relative = Path.GetRelativePath(local, path);
         if (Path.IsPathRooted(relative) || relative == ".."
@@ -60,8 +75,11 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
         return Local(relative);
     }
 
-    internal string CoroqRoot => LocalInstallation(CoroqService.Dir);
-    internal string ContinuedRoot => LocalInstallation(RunnerService.VodkaContinuedRoot);
+    internal string CoroqRoot => RunnerInstallPaths.TryGet(RunnerIds.Coroq, out var coroq) ? coroq : LocalInstallation(CoroqService.Dir);
+    internal string WingVInRoot => RunnerInstallPaths.TryGet(RunnerIds.WingVIn, out var wingvin) ? wingvin
+        : LocalInstallation(WingVInService.Dir);
+    internal string ContinuedRoot => RunnerInstallPaths.TryGet(RunnerIds.VodkaContinued, out var continued)
+        ? continued : LocalInstallation(RunnerService.VodkaContinuedRoot);
 
     // Only scan for partial installations or retained player files if the usual EXE is absent.
     internal bool HasBuildFiles(string id, string folder)
@@ -69,6 +87,7 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
         var exe = RunnerRegistry.FindBuiltInDefinition(id) switch
         {
             { Id: RunnerIds.Coroq } => LocalInstallation(CoroqService.EngineExe),
+            { Id: RunnerIds.WingVIn } => LocalInstallation(WingVInService.ExePath),
             { Id: RunnerIds.VodkaContinued, ExistingInstallation.RelativeExe: { } name } => Path.Combine(folder, name),
             _ => null
         };
@@ -96,8 +115,7 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
     {
         var path = id switch
         {
-            RunnerIds.Darner => config.DarnerFolder,
-            RunnerIds.ReVictory => config.ReVIctoryFolder,
+            RunnerIds.Darner or RunnerIds.ReVictory => Path.GetDirectoryName(Executable(id)) ?? "",
             RunnerIds.FoxHound => FoxHoundRoot,
             RunnerIds.MiniXs => MiniXsService.Dir,
             RunnerIds.Vodka => RunnerService.VodkaReleaseDir,
@@ -190,7 +208,7 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
     // Reading sizes may involve large checkouts. Keep it independent of WPF and the live save UI.
     internal List<StorageEntry> Inventory(RunnerRegistry registry)
     {
-        var profiles = registry.ConfiguredProfiles.Where(p => p.Definition.Id != RunnerIds.Coroq);
+        var profiles = registry.ConfiguredProfiles.Where(p => p.Definition.Id is not (RunnerIds.Coroq or RunnerIds.WingVIn));
         var entries = profiles.Where(p => !p.IsCustom).Select(ProfileEntry).ToList();
         foreach (var runner in Enum.GetValues<CnfRunner>())
         {
@@ -199,6 +217,7 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
                 CnfFilesPresentIn(folder) ? RunnerService.GetDirectorySize(folder) : null));
         }
         entries.Add(LocalBuildEntry(RunnerIds.Coroq, BuiltInRunners.Coroq.Title, CoroqRoot));
+        entries.Add(LocalBuildEntry(RunnerIds.WingVIn, BuiltInRunners.WingVIn.Title, WingVInRoot));
         entries.AddRange(profiles.Where(p => p.IsCustom && !string.IsNullOrWhiteSpace(p.GitUrl)).Select(ProfileEntry));
         return entries;
     }
@@ -235,7 +254,7 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
             case StorageTarget.Source:
             case StorageTarget.Release:
                 var profile = registry.FindProfile(id);
-                if (profile == null || profile.Definition.Id is RunnerIds.Bogdy or RunnerIds.Coroq
+                if (profile == null || profile.Definition.Id is RunnerIds.Bogdy or RunnerIds.Coroq or RunnerIds.WingVIn
                     || !registry.ConfiguredProfiles.Contains(profile)) return null;
                 var linked = RunnerService.LinkedExe(profile) != null;
                 if (profile.Definition.Id == RunnerIds.VodkaContinued)
@@ -247,6 +266,8 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
                     : Folder(RunnerService.ReleaseDir(profile), canKeepPlayerFiles: true, linked: linked);
             case StorageTarget.Installation when id == RunnerIds.Coroq:
                 return Folder(CoroqRoot, canKeepPlayerFiles: true);
+            case StorageTarget.Installation when id == RunnerIds.WingVIn:
+                return Folder(WingVInRoot, canKeepPlayerFiles: true);
             case StorageTarget.Installation when cnf.HasValue:
                 return Folder(CnfFolder(cnf.Value), canKeepPlayerFiles: true);
             case StorageTarget.Installation when id == RunnerIds.FoxHound:

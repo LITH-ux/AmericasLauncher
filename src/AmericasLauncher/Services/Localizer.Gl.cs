@@ -5,6 +5,11 @@ namespace AmericasLauncher.Services;
 public static partial class Localizer
 {
     private const string GlData = """
+No install folder is available for this selection. ||| Non hai ningún cartafol de instalación dispoñible para esta selección.
+Folders found for {0} ||| Cartafoles atopados para {0}
+Searching for {0} folders on this PC… ||| Buscando cartafoles de {0} neste equipo…
+No {0} folders were found. Enter a path above or select Browse. ||| Non se atoparon cartafoles de {0}. Introduce unha ruta arriba ou selecciona Explorar.
+Select a folder for {0}, or enter a path above. ||| Selecciona un cartafol de {0} ou introduce unha ruta arriba.
 Actions ||| Accións
 Updates ||| Actualizacións
 Check for all updates ||| Buscar todas as actualizacións
@@ -1038,7 +1043,7 @@ Pipeline / shared cache for Original CNF ||| Pipeline / caché compartida de Ori
 Pipeline / shared cache for Larpcity ||| Pipeline / caché compartida de Larpcity
 Pipeline / shared cache for Larp-AMD ||| Pipeline / caché compartida de Larp-AMD
 Show your Americas Launcher status on Discord while the launcher is open. ||| Mostra o estado de Americas Launcher en Discord mentres o lanzador está aberto.
-Show the active build name on Discord while a game is running. Turn this off to only show GTA VI. ||| Mostra o nome da compilación activa en Discord mentres un xogo está en execución. Desactívao para mostrar só GTA VI.
+Show the active build name on Discord while a game is running. Turn this off to only show Game Name. ||| Mostra o nome da compilación activa en Discord mentres un xogo está en execución. Desactívao para mostrar só Game Name.
 If Windows Security flags Original CNF, keep the file blocked. Check the download source and ask the runner’s maintainers to review the alert before running it. ||| Se a Seguridade de Windows amosa unha alerta sobre Original CNF, mantén o ficheiro bloqueado. Comproba a orixe da descarga e pide aos responsables do runner que revisen a alerta antes de executalo.
 Mods for CNF may not work yet. This has not been tested. ||| Os mods de CNF poida que aínda non funcionen. Non se probou.
 %LOCALAPPDATA%\CNF-Larp\mods. The launcher creates it if it is missing. The folder cannot be changed here. ||| %LOCALAPPDATA%\CNF-Larp\mods. O iniciador créao se falta. O cartafol non se pode cambiar aquí.
@@ -1349,7 +1354,7 @@ Re-Save brings back the saves from before Install for:  ||| Re-Save recupera os 
 Re-Save failed:  ||| Fallou Re-Save: 
 Select Version (+ Pre-Release) ||| Seleccionar Build(All)
 Show Runners Name: ON ||| Amosar nome dos runners: ACTIVADO
-Show the runner's name on Discord while a game is running. Turn this off to only show GTA VI. ||| Amosa o nome do runner en Discord mentres hai un xogo en execución. Desactiva para amosar só GTA VI.
+Show the runner's name on Discord while a game is running. Turn this off to only show Game Name. ||| Amosa o nome do runner en Discord mentres hai un xogo en execución. Desactiva para amosar só Game Name.
 Some files could not be deleted:\n ||| Non se puideron eliminar algúns ficheiros:\n
 Stable Last ||| Última estable
 Start  ||| Iniciar 
@@ -2459,7 +2464,7 @@ Update now ||| Actualizar agora
 VIctory - Bogdy ||| VIctory - Bogdy
 Version: - ||| Versión: -
 ViceX ||| ViceX
-ViceX is a free story mode trainer for GTA VI: 438 options in 12 languages, no telemetry. Press ||| ViceX é un trainer gratuíto do modo historia de GTA VI: 438 opcións en 12 idiomas, sen telemetría. Preme
+ViceX is a free story mode trainer for the game: 438 options in 12 languages, no telemetry. Press ||| ViceX é un trainer gratuíto do modo historia de the game: 438 opcións en 12 idiomas, sen telemetría. Preme
 in the game to open the menu. ||| no xogo para abrir o menú.
 Vise Mod ||| Vise Mod
 Vise Mod is the script extender that the trainer menu, Luau scripts and many mods run on. Open the trainer menu in the game with ||| Vise Mod é o extensor de scripts no que corren o menú de trainer, os scripts Luau e moitos mods. Abre o menú de trainer no xogo con
@@ -2687,7 +2692,7 @@ Could not check or update: ||| Non se puido comprobar ou actualizar:
 All installed mods are up to date. ||| Todos os mods instalados están ao día.
 Music in the game's radio ||| Música na radio do xogo
 AI NPCs (VISE plugin) ||| NPC con IA (plugin VISE)
-AI NPCs for GTA VI story mode ||| NPC con IA para o modo historia de GTA VI
+AI NPCs for story mode ||| NPC con IA para o modo historia de the game
 ViceNET is a VISE plugin. Vise Mod must be installed in the runner first. ||| ViceNET é un plugin VISE. Primeiro debe instalarse Vise Mod.
 NPC styles in shops ||| Estilos de NPC nas tendas
 NPC styles and clothes in shops ||| Estilos e roupa de NPC nas tendas
@@ -2705,5 +2710,35 @@ Classic (3.x) | Native ||| Clásico (3.x) | Nativo
 Suspect is not installed. Click Install first. ||| Suspect non está instalado. Fai clic primeiro en Instalar.
 Use Suspect Classic (3.x) ||| Usar Suspect Classic (3.x)
 Use Suspect Native ||| Usar Suspect Native
+Manage installed runners, disk usage, cache/pipeline folders, and move locations. ||| Xestiona os runners instalados, o uso de disco, os cartafoles de caché/pipeline e as localizacións.
+No runners are installed yet. Install a runner on the Launch Game page first. ||| Aínda non hai runners instalados. Instala primeiro un runner en Launch Game.
+Installed runners and the mods currently found in each one. Click a launcher mod to jump to its card. ||| Runners instalados e mods atopados en cada un. Fai clic nun mod para ir á súa tarxeta.
+Total runner size ||| Tamaño total do runner
+Cache / Pipeline size ||| Tamaño de caché / pipeline
+Clear Cache/Pipeline ||| Limpar caché/pipeline
+Uninstall Runner ||| Desinstalar runner
+Calculating... ||| Calculando...
+No mods installed for this runner yet. ||| Aínda non hai mods instalados para este runner.
+No mods ||| Sen mods
+1 mod ||| 1 mod
+Soon ||| Pronto
+Add runner to Shared saves ||| Engadir runner a partidas compartidas
+Choose a runner to join Shared saves: ||| Escolle un runner para as partidas compartidas:
+All runners with saves for this game are already using Shared saves. ||| Todos os runners con partidas xa usan partidas compartidas.
+Choose a save from Backup History or Shared Saves: ||| Escolle unha partida do historial ou das compartidas:
+No runners are installed yet. Install a runner first. ||| Aínda non hai runners instalados. Instala un primeiro.
+Display & Upscaling ||| Pantalla e escalado
+Latency & World ||| Latencia e mundo
+Latency, Ray Tracing & World ||| Latencia, Ray Tracing e mundo
+Post-Processing & Features ||| Posprocesado e funcións
+Features, Post-Processing & DLC ||| Funcións, posprocesado e DLC
+Open settings.ini ||| Abrir settings.ini
+Nvidia Shader Heap ||| Nvidia Shader Heap
+DLC: Ultimate Edition ||| DLC: Ultimate Edition
+DLC: Vice City Pack ||| DLC: Vice City Pack
+Uninstall runtime ||| Desinstalar runtime
+Download Game ||| Descargar xogo
+Check setup ||| Comprobar configuración
+Like ||| Gústame
 """;
 }
